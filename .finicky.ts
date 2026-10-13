@@ -6,6 +6,12 @@ import type {
 const microsoftHandler: BrowserHandler = {
   match: finicky.matchHostnames([
     "login.microsoftonline.com",
+    // Finicky expands aka.ms links first, so this only matches if that fails
+    "aka.ms",
+    /(^|\.)microsoft\.com$/,
+    /(^|\.)office365\.com$/,
+    /(^|\.)office\.com$/,
+    /\.microsoft$/,
     /\.sharepoint\.com$/,
     /\.msftcloudes\.com$/,
     // Consent pages that redirect to Microsoft sign-in
