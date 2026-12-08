@@ -61,13 +61,4 @@ GO_LINTER_CONFIG_SOURCE="$GITHUB_DIRECTORY/github/go-linter/.golangci.toml"
 GO_LINTER_CONFIG_TARGET="$GITHUB_DIRECTORY/github"
 symlink_file "$GO_LINTER_CONFIG_SOURCE" "$GO_LINTER_CONFIG_TARGET"
 
-# Exercism
-EXERCISM_DIRECTORY="$HOME/Exercism"
-EXERCISM_REPO_PATH="$HOME/github.com/$GITHUB_USERNAME/exercism"
-# Clone the exercism repository if it does not exist
-if ! git -C "$EXERCISM_DIRECTORY" rev-parse 2>/dev/null; then
-  git clone "https://github.com/$GITHUB_USERNAME/exercism.git" "$EXERCISM_DIRECTORY"
-fi
-symlink_directory "$EXERCISM_DIRECTORY" "$EXERCISM_REPO_PATH"
-
 ok "Done"
