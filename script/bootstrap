@@ -75,14 +75,14 @@ for script in defaults terminal shell symlinks; do
 done
 
 step "Firewall"
-if ! /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate | grep -q enabled; then
+if ! grep -q enabled <<<"$(/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate)"; then
   need_sudo
   sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
 fi
 ok "On"
 
 step "FileVault"
-if fdesetup status | grep -qE "FileVault is (On|Off, but will be enabled)"; then
+if grep -qE "FileVault is (On|Off, but will be enabled)" <<<"$(fdesetup status)"; then
   ok "On"
 else
   # Not automatic: it needs a restart and gives you a recovery key to store safely.
