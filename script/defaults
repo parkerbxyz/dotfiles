@@ -76,7 +76,13 @@ defaults write com.apple.finder FXRemoveOldTrashItems -bool true
 defaults write com.apple.Safari.SandboxBroker ShowDevelopMenu -bool true
 
 # Disable AutoFill for user names and passwords
-# defaults write com.apple.Safari AutoFillPasswords -bool true
+# Safari is sandboxed, so writing its preferences requires Full Disk Access
+safari_prefs=~/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari.plist
+if defaults read "${safari_prefs}" &> /dev/null; then
+	defaults write "${safari_prefs}" AutoFillPasswords -bool false
+else
+	echo "Turn off Safari > Settings > AutoFill > User names and passwords manually (or grant Full Disk Access and re-run)."
+fi
 
 ###############################################################################
 # Restart affected applications                                               #
