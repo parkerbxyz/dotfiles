@@ -10,5 +10,7 @@
 .config/raycast/config.json
 
 # Non-configuration files
-.config/configstore/update-notifier-npm-check*.json
+.config/1Password/
+.config/configstore/update-notifier-*
 .config/raycast/extensions/
+.config/raycast/node-compile-cache/
