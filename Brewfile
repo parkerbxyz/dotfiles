@@ -2,18 +2,16 @@
 brew "shellcheck"              # Static analysis and lint tool, for (ba)sh scripts
 brew "actionlint"              # Static checker for GitHub Actions workflow files
 brew "adr-tools"               # CLI tool for working with Architecture Decision Records
-brew "archey4"                 # Simple system information tool written in Python
 brew "libyaml"                 # YAML Parser
-brew "bandit"                  # Security-oriented static analyser for Python code
+brew "apm"                     # Dependency manager for AI agent configuration
+brew "archey4"                 # Simple system information tool written in Python
 brew "bash"                    # Bourne-Again SHell, a UNIX command interpreter
-brew "bats-core"               # Bash Automated Testing System
+brew "bun"                     # Incredibly fast JavaScript runtime, bundler, test runner, and package manager
 brew "cowsay"                  # Apjanke's fork of the classic cowsay project
 brew "node"                    # Open-source, cross-platform JavaScript runtime environment
 brew "cspell"                  # Spell checker for code
 brew "curl"                    # Get a file from an HTTP, HTTPS or FTP server
-brew "dasel"                   # JSON, YAML, TOML, XML, and CSV query and modification tool
 brew "dos2unix"                # Convert text between DOS, UNIX, and Mac formats
-brew "esptool"                 # ESP8266 and ESP32 serial bootloader utility
 brew "fastfetch"               # Like neofetch, but much faster because written mostly in C
 brew "fish"                    # User-friendly command-line shell for UNIX-like operating systems
 brew "fortune"                 # Infamous electronic fortune-cookie generator
@@ -33,13 +31,12 @@ brew "homeassistant-cli"       # Command-line utility for Home Assistant
 brew "httpie"                  # User-friendly cURL replacement (command-line HTTP client)
 brew "jq"                      # Lightweight and flexible command-line JSON processor
 brew "just"                    # Handy way to save and run project-specific commands
-brew "libfaketime"             # Report faked system time to programs
 brew "lychee"                  # Fast, async, resource-friendly link checker
 brew "markdownlint-cli2"       # Fast, flexible, config-based cli for linting Markdown/CommonMark files
 brew "mas"                     # Mac App Store command-line interface
-brew "ncc"                     # Compile a Node.js project into a single file
 brew "nyancat"                 # Renders an animated, color, ANSI-text loop of the Poptart Cat
 brew "onefetch"                # Command-line Git information tool
+brew "opentofu"                # Drop-in replacement for Terraform. Infrastructure as Code Tool
 brew "pandoc"                  # Swiss-army knife of markup format conversion
 brew "ruff"                    # Extremely fast Python linter, written in Rust
 brew "scorecard"               # Security health metrics for Open Source
@@ -60,6 +57,7 @@ brew "zsh-syntax-highlighting" # Fish shell like syntax highlighting for zsh
 cask "1password"               # Password manager that keeps all passwords secure behind one password
 cask "1password-cli"           # Command-line interface for 1Password
 cask "arc"                     # Chromium based browser
+cask "azure-cli"               # Microsoft Azure CLI 2.0
 cask "chatgpt"                 # OpenAI's official ChatGPT desktop app
 cask "claude"                  # Anthropic's official Claude AI desktop app
 cask "cleanshot"               # Screen capturing tool
@@ -67,8 +65,9 @@ cask "copilot-cli"             # Brings the power of Copilot coding agent direct
 cask "cryptomator"             # Multi-platform client-side cloud file encryption tool
 cask "discord"                 # Voice and text chat software
 cask "elgato-control-center"   # Control your Elgato key lights
-cask "font-monaspace"
+cask "font-monaspace"          # Five monospaced coding families with matching character widths
 cask "github"                  # Desktop client for GitHub repositories
+cask "handy"                   # Speech to text application
 cask "imageoptim"              # Tool to optimise images to a smaller size
 cask "microsoft-teams"         # Meet, chat, call, and collaborate in just one place
 cask "pdf-expert"              # PDF reader, editor and annotator
