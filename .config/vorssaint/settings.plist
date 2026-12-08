@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>settings</key>
+	<dict>
+		<key>clamshellPreferred</key>
+		<true/>
+		<key>cleanerScreenshotAgeDays</key>
+		<integer>90</integer>
+		<key>defaultDurationMinutes</key>
+		<integer>120</integer>
+		<key>featureAvailable.cleaner</key>
+		<true/>
+		<key>featureAvailable.cleaningMode</key>
+		<true/>
+		<key>featureAvailable.homebrew</key>
+		<true/>
+		<key>featureAvailable.keepAwake</key>
+		<true/>
+		<key>featureAvailable.monitorCPU</key>
+		<true/>
+		<key>featureAvailable.monitorDisk</key>
+		<true/>
+		<key>featureAvailable.monitorGPU</key>
+		<true/>
+		<key>featureAvailable.monitorMemory</key>
+		<true/>
+		<key>featureAvailable.monitorNetwork</key>
+		<true/>
+		<key>featureAvailable.monitorPower</key>
+		<true/>
+	</dict>
+	<key>vorssaintBackupVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>
