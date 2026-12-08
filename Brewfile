@@ -95,7 +95,6 @@ mas "Bear", id: 1091189122
 mas "Drafts", id: 1435957248
 mas "Flighty", id: 1358823008
 mas "Home Assistant", id: 1099568401
-mas "Hush", id: 1544743900
 mas "Intermission", id: 1439431081
 mas "Soulver", id: 1508732804
 mas "StopTheMadness Pro", id: 6471380298
