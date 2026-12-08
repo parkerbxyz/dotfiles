@@ -1,5 +1,5 @@
 #!/usr/bin/env zx
-import { spinner } from "zx/experimental";
+import { spinner } from "zx";
 import "zx/globals";
 
 // Don't print all executed commands/outputs
@@ -25,7 +25,7 @@ async function getRepos() {
 async function findStashedChanges() {
   let reposWithStashedChanges = [];
   for (const repo of repoArray) {
-    const stashes = await $`git -C ${repo} stash-list-branches`;
+    const stashes = await $`git -C ${repo} branch-list-stash`;
     if (stashes.stdout) {
       const numberOfStashes = stashes.stdout.split("\n").length;
       reposWithStashedChanges.push({
