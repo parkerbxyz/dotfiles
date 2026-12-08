@@ -18,6 +18,7 @@ osascript -e 'tell application "System Settings" to quit'
 defaults -currentHost write com.apple.controlcenter BatteryShowPercentage -bool true
 
 # Disable smart quotes and dashes
+defaults write -globalDomain NSAutomaticQuoteSubstitutionEnabled -bool false
 defaults write -globalDomain NSAutomaticDashSubstitutionEnabled -bool false
 
 ###############################################################################
