@@ -11,7 +11,8 @@ import { join } from "node:path";
 // Configuration
 const CONFIG = {
   // Apps to exclude from the final Brewfile
-  excludedApps: ["GarageBand", "iMovie", "Keynote", "Numbers", "Pages"],
+  // (Redacted is no longer on the App Store, so mas can't install it; get it from App Store → Purchased)
+  excludedApps: ["GarageBand", "iMovie", "Keynote", "Numbers", "Pages", "Redacted"],
   // Section headers
   sectionHeaders: {
     taps: "Taps",
