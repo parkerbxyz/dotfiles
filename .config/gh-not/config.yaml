@@ -1,0 +1,7 @@
+# Only settings that differ from gh-not's defaults
+rules:
+    - name: mark CI activity from noisy repos as done
+      filters:
+        - .reason == "ci_activity"
+        - .repository.id | IN(123712598)
+      action: done
