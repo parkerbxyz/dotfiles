@@ -63,3 +63,8 @@ if command -v op &>/dev/null; then
   # enable shell completion
   eval "$(op completion zsh)"; compdef _op op
 fi
+
+# zoxide (https://github.com/ajeetdsouza/zoxide)
+if command -v zoxide &>/dev/null; then
+  eval "$(zoxide init zsh)"
+fi

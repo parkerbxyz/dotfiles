@@ -9,6 +9,9 @@ if status is-interactive
 
     # 1Password CLI shell completion (https://developer.1password.com/docs/cli)
     command -q op && op completion fish | source
+
+    # zoxide (https://github.com/ajeetdsouza/zoxide)
+    command -q zoxide && zoxide init fish | source
 end
 
 # Configure Homebrew shell environment
