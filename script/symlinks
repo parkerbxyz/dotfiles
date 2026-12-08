@@ -41,9 +41,14 @@ symlink_directory() {
 
 symlink_file() {
   local source_file="$1"
-  local target_file="$2"
+  local target_directory="$2"
+  local target_file
+  target_file="$target_directory/$(basename "$source_file")"
 
-  ln -s "$source_file" "$target_file"
+  # Skip if the source is missing or something is already at the target path
+  if [[ -f "$source_file" ]] && [[ ! -e "$target_file" ]] && [[ ! -L "$target_file" ]]; then
+    ln -sv "$source_file" "$target_file"
+  fi
 }
 
 # Dotfiles
