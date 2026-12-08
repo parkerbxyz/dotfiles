@@ -53,7 +53,6 @@ fi
 # Enable the default zsh completions
 autoload -Uz compinit && compinit
 
-
 # Starship (https://github.com/starship/starship)
 if command -v starship &>/dev/null; then
   eval "$(starship init zsh)"
@@ -64,5 +63,3 @@ if command -v op &>/dev/null; then
   # enable shell completion
   eval "$(op completion zsh)"; compdef _op op
 fi
-
-
