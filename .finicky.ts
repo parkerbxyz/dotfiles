@@ -21,7 +21,7 @@ const microsoftHandler: BrowserHandler = {
 };
 
 export default {
-  defaultBrowser: "Arc",
+  defaultBrowser: "Safari",
   options: {
     checkForUpdates: false,
   },
