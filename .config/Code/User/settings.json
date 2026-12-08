@@ -73,6 +73,7 @@
   "diffEditor.diffAlgorithm": "advanced",
   "diffEditor.ignoreTrimWhitespace": false,
   "diffEditor.renderSideBySide": false,
+  "editor.colorDecorators": false,
   "editor.fontFamily": "'Monaspace Neon', monospace",
   "editor.fontLigatures": "'calt', 'ss02', 'ss04', 'ss05', 'ss06', 'ss07', 'ss08', 'ss09', 'liga'",
   "editor.fontSize": 14,
@@ -81,7 +82,7 @@
   "editor.inlineSuggest.fontFamily": "'Monaspace Krypton', monospace",
   "editor.inlineSuggest.syntaxHighlightingEnabled": true,
   "editor.minimap.renderCharacters": false,
-  "editor.renderWhitespace": "trailing",
+  "editor.renderWhitespace": "all",
   "editor.scrollBeyondLastLine": false,
   "editor.stickyScroll.enabled": true,
   "editor.tabSize": 2,
@@ -98,7 +99,19 @@
   "git.enableSmartCommit": true,
   "git.openRepositoryInParentFolders": "always",
   "github.copilot.chat.codesearch.enabled": true,
+  "github.copilot.chat.copilotMemory.enabled": true,
   "github.copilot.chat.generateTests.codeLens": true,
+  "github.copilot.chat.githubMcpServer.enabled": true,
+  "github.copilot.chat.githubMcpServer.toolsets": [
+    "default",
+    "actions",
+    "discussions",
+    "semantic_issues_search",
+    "web_search",
+    "code_search",
+    "projects"
+  ],
+  "github.copilot.chat.newWorkspace.useContext7": true,
   "github.copilot.chat.newWorkspaceCreation.enabled": true,
   "github.copilot.enable": {
     "*": true,
@@ -109,10 +122,27 @@
   },
   "github.copilot.nextEditSuggestions.enabled": true,
   "github.copilot.selectedCompletionModel": "",
+  "githubPullRequests.codingAgent.uiIntegration": true,
   "githubPullRequests.experimental.chat": true,
   "githubPullRequests.notifications": "pullRequests",
   "githubPullRequests.pullBranch": "never",
+  "go.alternateTools": {
+    "customFormatter": "golangci-lint"
+  },
+  "go.formatFlags": [
+    "fmt",
+    "--stdin"
+  ],
+  "go.formatTool": "custom",
+  "go.lintFlags": [
+    "--path-mode=abs",
+    "--fast-only"
+  ],
+  "go.lintTool": "golangci-lint",
   "go.toolsManagement.autoUpdate": true,
+  "gopls": {
+    "ui.semanticTokens": true
+  },
   "indentRainbow.indicatorStyle": "light",
   "javascript.updateImportsOnFileMove.enabled": "always",
   "ltex.additionalRules.enablePickyRules": true,
