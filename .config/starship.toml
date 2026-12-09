@@ -7,6 +7,9 @@ discharging_symbol = "⇣ "
 unknown_symbol = "❓ "
 empty_symbol = "❗ "
 
+[container]
+disabled = true
+
 [erlang]
 symbol = "ⓔ "
 

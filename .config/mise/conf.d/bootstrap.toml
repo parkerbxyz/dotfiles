@@ -1,3 +1,28 @@
+# --- Packages ----------------------------------------------------------------
+
+[bootstrap.hooks.pre-packages]
+description = "Install everything in the Brewfile"
+# -P resolves ~/.config to the repo before ".." does
+run = '''
+cd -P "{{ mise_config_dir }}/../.."
+brew bundle check >/dev/null 2>&1 ||
+  brew bundle install ||
+  echo "Some Brewfile items failed (see above). App Store apps need you signed in to the App Store. Then run: brew bundle install --file $PWD/Brewfile" >&2
+'''
+
+# --- Touch ID for sudo -------------------------------------------------------
+
+# macOS's sudo_local.template with its Touch ID line turned on
+[bootstrap.files."/etc/pam.d/sudo_local"]
+content = """
+# sudo_local: local config file which survives system update and is included for sudo
+auth       sufficient     pam_tid.so
+"""
+owner = "root"
+group = "wheel"
+mode = "0444"
+phase = "pre-packages"
+
 # --- Dotfiles ----------------------------------------------------------------
 
 # The repository's committed files, linked into ~
@@ -36,4 +61,38 @@ run = '''
 src=~/github.com/github/go-linter/.golangci.toml
 dst=~/github.com/github/.golangci.toml
 if [ -f "$src" ] && [ ! -e "$dst" ] && [ ! -L "$dst" ]; then ln -s "$src" "$dst"; fi
+'''
+
+# --- Terminal ----------------------------------------------------------------
+
+# The final hook adds the profile, so the window that opens with it comes
+# after the login shell step's password prompt
+[bootstrap.settings.macos.defaults."com.apple.Terminal"]
+"Default Window Settings" = "xyz"
+"Startup Window Settings" = "xyz"
+
+# --- Login shell -------------------------------------------------------------
+
+[bootstrap.user]
+login_shell = "fish"
+
+# --- Firewall ----------------------------------------------------------------
+
+[bootstrap.macos.firewall]
+state = "enabled"
+
+# --- Host checks -------------------------------------------------------------
+
+[bootstrap.settings.macos.expect]
+filevault = true
+screen_lock = true
+
+# --- Last step ---------------------------------------------------------------
+
+[bootstrap.hooks.final]
+description = "Add the xyz profile to Terminal; check the GitHub CLI sign-in"
+run = '''
+"{{ mise_config_dir }}/hooks/terminal.sh"
+gh auth status --hostname github.com >/dev/null 2>&1 ||
+  echo "The GitHub CLI isn't signed in. Run: gh auth login" >&2
 '''
