@@ -69,8 +69,16 @@ if ! (cd "$DOTFILES" && stow -v --target "$HOME" .); then
 fi
 ok "Linked"
 
+step "macOS settings"
+# From the home folder, mise loads only ~/.config/mise, not the config of the folder this was started from.
+if mise -C "$HOME" bootstrap --only macos-defaults,final-hook --yes; then
+  ok "Applied"
+else
+  note "Not all applied (see above). Run this again once that's fixed."
+fi
+
 # These print their own headings, using the same helpers.
-for script in defaults terminal shell symlinks; do
+for script in terminal shell symlinks; do
   "$DOTFILES/script/$script"
 done
 

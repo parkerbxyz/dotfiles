@@ -16,7 +16,7 @@ My system and application configuration files.
    ~/.dotfiles/script/bootstrap
    ```
 
-   It turns on Touch ID for `sudo`, installs Homebrew and everything in the [`Brewfile`](Brewfile), links the dotfiles with `stow`, applies macOS settings and the Terminal profile, makes fish the login shell, and checks the firewall and FileVault. It's safe to run again at any time.
+   It turns on Touch ID for `sudo`, installs Homebrew and everything in the [`Brewfile`](Brewfile), links the dotfiles with `stow`, applies macOS settings (with `mise bootstrap`) and the Terminal profile, makes fish the login shell, and checks the firewall and FileVault. It's safe to run again at any time.
 
 ## Day to day
 

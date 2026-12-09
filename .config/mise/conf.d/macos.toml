@@ -1,0 +1,136 @@
+# macOS settings for mise bootstrap
+# Apply: mise bootstrap --only macos-defaults,final-hook (add --dry-run to preview)
+# Check drift: mise bootstrap status (Safari AutoFill: mise bootstrap --only final-hook)
+# Settings marked host = "current" are per-Mac (ByHost).
+
+min_version = "2026.12.5"
+
+[bootstrap.hooks.pre-defaults]
+description = "Quit System Settings, which can write its own values back over mise's"
+run = 'killall "System Settings" 2>/dev/null || true'
+
+[bootstrap.hooks.post-defaults]
+description = "Restart the Dock and Finder; turn off Safari's AutoFill once it can; say what's left to do"
+run = '"{{ mise_config_dir }}/hooks/post-defaults.sh"'
+
+[bootstrap.hooks.final]
+description = "Fail the run while Safari AutoFill is still on"
+run = '''
+[ "$(defaults read ~/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari AutoFillPasswords 2>/dev/null)" = 0 ] && exit
+echo "Safari AutoFill is still on. Run the setup again once the steps above are done." >&2
+exit 1
+'''
+
+# --- General -----------------------------------------------------------------
+
+[bootstrap.settings.macos.defaults."NSGlobalDomain"]
+AppleInterfaceStyle = "Dark"
+AppleIconAppearanceTheme = "RegularDark"
+AppleShowAllExtensions = true
+# Keyboard navigation: move focus with Tab, including in dialogs
+AppleKeyboardUIMode = 2
+# 50% on the alert volume slider, which is exponential (e^-0.5)
+"com.apple.sound.beep.volume" = 0.6065306663513184
+
+[bootstrap.settings.macos.defaults."com.apple.WindowManager"]
+EnableTiledWindowMargins = false
+
+[bootstrap.settings.macos.defaults."com.apple.screencapture"]
+location = "~/Downloads"
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.controlcenter"
+key = "BatteryShowPercentage"
+host = "current"
+value = true
+
+# --- Trackpad ----------------------------------------------------------------
+
+# Built-in and Bluetooth trackpads
+[bootstrap.settings.macos.trackpad]
+tap_to_click = true
+three_finger_drag = true
+
+# Per-Mac copies of tap to click and three finger drag
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "NSGlobalDomain"
+key = "com.apple.mouse.tapBehavior"
+host = "current"
+value = true
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "NSGlobalDomain"
+key = "com.apple.trackpad.threeFingerDragGesture"
+host = "current"
+value = true
+
+# --- Dock and login items ----------------------------------------------------
+
+# Pinned apps, in order (unlisted apps are unpinned; folders stay)
+[bootstrap.settings.macos.dock]
+apps = [
+  "/System/Applications/Apps.app",
+  "/Applications/Safari.app",
+  "/System/Applications/Messages.app",
+  "/Applications/Slack.app",
+  "/System/Applications/Calendar.app",
+  "/System/Applications/Reminders.app",
+  "/Applications/Bear.app",
+  "/System/Applications/Music.app",
+  "/System/Applications/App Store.app",
+  "/System/Applications/System Settings.app",
+]
+
+[bootstrap.settings.macos.login_items]
+apps = ["/Applications/CleanShot X.app", "/Applications/Vorssaint.app"]
+
+# --- Finder ------------------------------------------------------------------
+
+[bootstrap.settings.macos.finder]
+sort_folders_first = true
+preferred_view_style = "list"
+
+[bootstrap.settings.macos.defaults."com.apple.finder"]
+FXRemoveOldTrashItems = true
+ShowExternalHardDrivesOnDesktop = false
+ShowRemovableMediaOnDesktop = false
+
+# No .DS_Store files on network and USB drives
+[bootstrap.settings.macos.defaults."com.apple.desktopservices"]
+DSDontWriteNetworkStores = true
+DSDontWriteUSBStores = true
+
+# Snap to grid in Open and Save dialogs
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.finder"
+key = "FK_StandardViewSettings"
+path = ["IconViewSettings", "arrangeBy"]
+value = "grid"
+
+# Snap to grid in Finder windows
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.finder"
+key = "StandardViewSettings"
+path = ["IconViewSettings", "arrangeBy"]
+value = "grid"
+
+# Desktop Stacks, grouped by kind and sorted by date added
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.finder"
+key = "DesktopViewSettings"
+path = ["GroupBy"]
+value = "Kind"
+
+[[bootstrap.settings.macos.defaults_entries]]
+domain = "com.apple.finder"
+key = "DesktopViewSettings"
+path = ["IconViewSettings", "arrangeBy"]
+value = "dateAdded"
+
+# --- Safari ------------------------------------------------------------------
+
+# Develop menu (Show features for web developers)
+[bootstrap.settings.macos.defaults."com.apple.Safari.SandboxBroker"]
+ShowDevelopMenu = true
+
+# AutoFillPasswords needs Full Disk Access, so hooks/post-defaults.sh sets it
