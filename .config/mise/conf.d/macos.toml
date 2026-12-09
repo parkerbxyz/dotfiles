@@ -1,5 +1,5 @@
 # macOS settings for mise bootstrap
-# Apply: mise bootstrap --only macos-defaults,final-hook (add --dry-run to preview)
+# Apply: mise bootstrap --only macos-defaults,user,final-hook (add --dry-run to preview)
 # Check drift: mise bootstrap status (Safari AutoFill: mise bootstrap --only final-hook)
 # Settings marked host = "current" are per-Mac (ByHost).
 
@@ -9,9 +9,10 @@ min_version = "2026.12.5"
 description = "Quit System Settings, which can write its own values back over mise's"
 run = 'killall "System Settings" 2>/dev/null || true'
 
-[bootstrap.hooks.post-defaults]
+# After the login shell step, so its windows open after the password prompt
+[bootstrap.hooks.post-user]
 description = "Restart the Dock and Finder; turn off Safari's AutoFill once it can; say what's left to do"
-run = '"{{ mise_config_dir }}/hooks/post-defaults.sh"'
+run = '"{{ mise_config_dir }}/hooks/post-user.sh"'
 
 [bootstrap.hooks.final]
 description = "Fail the run while Safari AutoFill is still on"
@@ -133,4 +134,4 @@ value = "dateAdded"
 [bootstrap.settings.macos.defaults."com.apple.Safari.SandboxBroker"]
 ShowDevelopMenu = true
 
-# AutoFillPasswords needs Full Disk Access, so hooks/post-defaults.sh sets it
+# AutoFillPasswords needs Full Disk Access, so hooks/post-user.sh sets it

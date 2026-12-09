@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# mise bootstrap post-defaults hook: restarts apps, turns off Safari's AutoFill and says what's left to do. Never fails the run.
+# mise bootstrap post-user hook: restarts apps, turns off Safari's AutoFill and says what's left to do.
+# Never fails the run.
 
 # mise doesn't restart apps after writing their settings
 killall Dock Finder 2>/dev/null
