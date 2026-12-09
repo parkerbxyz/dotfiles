@@ -68,7 +68,7 @@ fi
 ok "Installed"
 
 step "mise bootstrap"
-# Macs managed by an organization (MDM) are work Macs, which also load config.work.toml.
+# A Mac managed by an organization (MDM) is a work Mac, which also loads config.work.toml.
 # MISE_ENV=work forces work mode on any Mac, and an empty MISE_ENV= turns it off.
 if [ -z "${MISE_ENV+set}" ] && [[ "$(profiles status -type enrollment 2>/dev/null)" == *"MDM enrollment: Yes"* ]]; then
   export MISE_ENV=work
