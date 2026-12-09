@@ -1,7 +1,17 @@
 # Work Mac setup, loaded only in the work environment (see the README).
 
+# A brand-new Mac isn't signed in to GitHub yet, and the clones need it. gh
+# saves the sign-in in the macOS keychain, where git also looks.
+[bootstrap.hooks.pre-repos]
+description = "Sign in to GitHub so the work repositories can be cloned"
+run = '''
+command -v gh >/dev/null && ! gh auth status --hostname github.com >/dev/null 2>&1 || exit 0
+if [ -t 0 ] && gh auth login --hostname github.com --git-protocol https --web; then exit 0; fi
+echo "Not signed in to GitHub, so the work repositories wait. Run: gh auth login" >&2
+'''
+
 [bootstrap.repos]
-# Optional, so a Mac not signed in to GitHub yet skips it until the next run.
+# Optional, so if the sign-in is skipped, the rest of setup still runs.
 "~/github.com/github/go-linter" = { url = "https://github.com/github/go-linter.git", optional = true }
 
 # Work repositories under ~/github.com/github find this config in their parent
