@@ -29,12 +29,18 @@ if [[ -z "${ASSUME_YES}" && ! -t 0 ]]; then
   exit 1
 fi
 
-# Several steps need sudo, so ask once now and keep it alive until this script exits.
-sudo -v
-while kill -0 "$$"; do
-  sudo -n true
-  sleep 50
-done >/dev/null 2>&1 &
+# Several steps need sudo, so ask once, the first time it's needed, and keep it alive until
+# this script exits.
+sudo_ready=""
+ask_for_sudo() {
+  [[ -z "${sudo_ready}" ]] || return 0
+  sudo -v
+  while kill -0 "$$"; do
+    sudo -n true
+    sleep 50
+  done >/dev/null 2>&1 &
+  sudo_ready=1
+}
 
 # Don't let the Mac sleep while this runs (on AC power).
 caffeinate -s -w "$$" &
@@ -43,6 +49,7 @@ step "Homebrew"
 brew_path="/opt/homebrew/bin/brew"
 [[ "$(uname -m)" == "arm64" ]] || brew_path="/usr/local/bin/brew"
 if [[ ! -x "${brew_path}" ]]; then
+  ask_for_sudo
   # The installer also installs the Xcode Command Line Tools if they're missing.
   NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
@@ -115,6 +122,7 @@ if [[ -z "${ASSUME_YES}" ]]; then
     exit 0
   fi
 fi
+ask_for_sudo
 # Remember the choice of config environment, such as MISE_ENV=work, for later runs.
 apply_flags=(--yes)
 if [[ -n "${MISE_ENV:-}" ]]; then
