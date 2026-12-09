@@ -56,13 +56,20 @@ exclude = [
 "~/.ssh/config" = { source = ".ssh/config", relative = false }
 "~/github.com/parkerbxyz/dotfiles" = { source = "~/.dotfiles", mode = "symlink", relative = false }
 
-# script/bootstrap sets the variable, so a ~/.config folder is moved aside only
-# right before the link replaces it
+# script/bootstrap sets the variables, so files are moved aside only right
+# before the links replace them
 [bootstrap.hooks.pre-dotfiles]
-description = "Move a ~/.config folder aside"
+description = "Move files where links go aside"
 run = '''
-if [ -n "$DOTFILES_CONFIG_BACKUP" ] && [ -d ~/.config ] && [ ! -L ~/.config ]; then
-  mv ~/.config "$DOTFILES_CONFIG_BACKUP" && echo "Moved ~/.config to $DOTFILES_CONFIG_BACKUP"
+[ -n "$DOTFILES_BACKUP" ] || exit 0
+# Brewfile apps can create a ~/.config folder after the preview made the list
+{ printf '%s\n' "$DOTFILES_CONFLICTS"; [ ! -d ~/.config ] || [ -L ~/.config ] || echo .config; } |
+  sort -u | while IFS= read -r f; do
+    [ -z "$f" ] || { mkdir -p "$DOTFILES_BACKUP/$(dirname "$f")" && mv ~/"$f" "$DOTFILES_BACKUP/$f"; }
+  done
+# Keep app settings the repo lacks, through the ~/.config link mise makes next
+if [ -d "$DOTFILES_BACKUP/.config" ]; then
+  rsync -a --ignore-existing "$DOTFILES_BACKUP/.config/" "{{ mise_config_dir }}/.."
 fi
 '''
 

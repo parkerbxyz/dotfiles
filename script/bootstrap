@@ -68,16 +68,18 @@ fi
 ok "Installed"
 
 step "mise bootstrap"
-# A new Mac can already have a ~/.config folder, which mise won't replace with the link to
-# this repo's .config. The pre-dotfiles hook in bootstrap.toml moves it aside to this path.
-DOTFILES_CONFIG_BACKUP="$HOME/.config.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
-export DOTFILES_CONFIG_BACKUP
+# mise won't replace real files where its links go, such as a ~/.config folder, so the
+# pre-dotfiles hook in bootstrap.toml moves the ones its dry run lists aside to this path.
+DOTFILES_BACKUP="$HOME/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
+DOTFILES_CONFLICTS="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p')" || true
+export DOTFILES_BACKUP DOTFILES_CONFLICTS
 # mise asks before some parts but not others (the Brewfile hook just runs), and without
 # a terminal it asks nothing, so preview the whole run and ask once here.
 preview=(--dry-run)
-if [ -d "$HOME/.config" ] && [ ! -L "$HOME/.config" ]; then
-  note "Applying moves your ~/.config folder to $DOTFILES_CONFIG_BACKUP."
-  # Until it's moved, previewing the dotfiles would stop at that conflict
+if [ -n "$DOTFILES_CONFLICTS" ]; then
+  note "Applying moves these to $DOTFILES_BACKUP, then copies back app settings in ~/.config that this repo doesn't have:"
+  printf '%s\n' "$DOTFILES_CONFLICTS" | sed 's|^|    ~/|'
+  # Until they're moved, previewing the dotfiles would stop at them
   preview+=(--skip dotfiles)
 fi
 if ! mise bootstrap "${preview[@]}"; then

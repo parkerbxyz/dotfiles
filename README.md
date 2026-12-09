@@ -28,7 +28,7 @@ Or do the same by hand:
 
 `script/bootstrap` installs Homebrew and [mise](https://mise.jdx.dev), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, check FileVault and the screen lock, and check that the GitHub CLI is signed in (see [`.config/mise/conf.d`](.config/mise/conf.d)).
 
-After installing Homebrew and mise (or updating Homebrew's mise if it's too old for this config), it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. If `~/.config` is a folder, it's moved to `~/.config.pre-dotfiles-<time>` right before the dotfiles are linked. It's safe to run again at any time.
+After installing Homebrew and mise (or updating Homebrew's mise if it's too old for this config), it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. Real files where dotfile links go, such as a `~/.config` folder, are moved to `~/.pre-dotfiles-<time>` right before the dotfiles are linked, and app settings from that `~/.config` that the repo doesn't have are copied back. It's safe to run again at any time.
 
 ## Day to day
 
