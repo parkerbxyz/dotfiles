@@ -10,7 +10,11 @@ Run this in Terminal:
 curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash
 ```
 
-It installs Homebrew if it's missing (which also installs the Xcode Command Line Tools, so `git` works), then clones this repository to `~/.dotfiles`, or uses the clone that's already there, and runs `script/bootstrap`. To pass options to `script/bootstrap`, end the command with `bash -s -- --yes` instead of `bash`.
+It installs Homebrew if it's missing (which also installs the Xcode Command Line Tools, so `git` works), then clones this repository to `~/.dotfiles`, or uses the clone that's already there, and runs `script/bootstrap`. To pass options to `script/bootstrap`, end the command with `bash -s --` and the options instead of `bash`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash -s -- --yes
+```
 
 Or do the same by hand:
 
@@ -32,9 +36,40 @@ After installing Homebrew and mise (or updating Homebrew's mise if it's too old 
 
 ## Day to day
 
-- After installing or removing apps, run `script/update-brewfile` and commit the `Brewfile`.
-- To add a dotfile, put it in the repo and `git add` it (only files Git tracks are linked), then run `mise dot apply`. A file that goes anywhere other than the top level of your home directory or its `.config` folder needs an entry under `[dotfile_groups.home.entries]` in [`bootstrap.toml`](.config/mise/conf.d/bootstrap.toml). mise's [dotfiles docs](https://mise.jdx.dev/dotfiles/managed.html) cover the other `mise dot` commands.
-- To check a Mac for drift, run `mise bootstrap status` and `brew bundle check --file ~/.dotfiles/Brewfile`, or `mise bootstrap --dry-run` to preview what a run would change.
-- To catch another Mac up, run `script/bootstrap` again.
+- After installing or removing apps, update the `Brewfile`, then commit it:
+
+  ```sh
+  ~/.dotfiles/script/update-brewfile
+  ```
+
+- To add a dotfile, put it in the repo and `git add` it (only files Git tracks are linked), then link it:
+
+  ```sh
+  mise dot apply
+  ```
+
+  A file that goes anywhere other than the top level of your home directory or its `.config` folder needs an entry under `[dotfile_groups.home.entries]` in [`bootstrap.toml`](.config/mise/conf.d/bootstrap.toml). mise's [dotfiles docs](https://mise.jdx.dev/dotfiles/managed.html) cover the other `mise dot` commands.
+
+- To check a Mac for drift:
+
+  ```sh
+  mise bootstrap status
+  ```
+
+  ```sh
+  brew bundle check --file ~/.dotfiles/Brewfile
+  ```
+
+- To preview what a run would change:
+
+  ```sh
+  mise bootstrap --dry-run
+  ```
+
+- To catch another Mac up, run the bootstrap script again:
+
+  ```sh
+  ~/.dotfiles/script/bootstrap
+  ```
 
 See [docs/codespaces.md](docs/codespaces.md) for Codespaces.
