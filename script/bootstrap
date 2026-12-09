@@ -70,11 +70,11 @@ fi
 ok "Linked"
 
 step "macOS settings"
-# From the home folder, mise loads ~/.config/mise as global config, which needs no `mise trust`; from the repo it'd be untrusted project config.
+# From the home folder, mise loads only ~/.config/mise, not the config of the folder this was started from.
 if mise -C "$HOME" bootstrap --only macos-defaults --yes; then
   ok "Applied"
 else
-  note "Not applied (see above). Run this again once that's fixed."
+  note "Not all applied (see above). Run this again once that's fixed."
 fi
 
 # These print their own headings, using the same helpers.

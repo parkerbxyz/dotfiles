@@ -3,6 +3,8 @@
 # Check drift: mise bootstrap status
 # Settings marked host = "current" are per-Mac (ByHost).
 
+min_version = "2026.12.5"
+
 [bootstrap.hooks.pre-defaults]
 description = "Check Full Disk Access and Safari's settings folder; quit System Settings"
 run = '"{{ mise_config_dir }}/hooks/pre-defaults.sh"'
