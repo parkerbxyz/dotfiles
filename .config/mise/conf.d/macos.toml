@@ -125,4 +125,4 @@ value = "dateAdded"
 [bootstrap.settings.macos.defaults."com.apple.Safari.SandboxBroker"]
 ShowDevelopMenu = true
 
-# Safari's AutoFill setting is turned off in hooks/post-defaults.sh instead
+# AutoFillPasswords needs Full Disk Access, so hooks/post-defaults.sh sets it
