@@ -29,6 +29,17 @@ group = "wheel"
 mode = "0444"
 phase = "pre-packages"
 
+# --- GitHub ------------------------------------------------------------------
+
+# Private repositories need GitHub, and a brand-new Mac isn't signed in yet. gh
+# saves the sign-in in the macOS keychain, where git also looks.
+[bootstrap.hooks.pre-repos]
+description = "Sign in to GitHub so private repositories can be cloned"
+run = '''
+gh auth status --hostname github.com >/dev/null 2>&1 ||
+  gh auth login --hostname github.com --git-protocol https --web
+'''
+
 # --- Dotfiles ----------------------------------------------------------------
 
 # The repository's committed files, linked into ~
@@ -36,12 +47,10 @@ phase = "pre-packages"
 root = "."
 relative = true
 manifest = "git"
-# .ssh is linked by an entry below.
 exclude = [
   "/.gitattributes",
   "/.github",
   "/.gitignore",
-  "/.ssh",
   "/LICENSE*",
   "/README*",
   "/docs",
@@ -53,9 +62,12 @@ exclude = [
 [dotfile_groups.home.entries]
 "~/.config" = { mode = "symlink" }
 # On macOS only: elsewhere VS Code reads ~/.config/Code/User, linked above.
-"vscode-settings" = { source = ".config/Code/User/settings.json", variants = [{ os = "macos", target = "~/Library/Application Support/Code/User/settings.json" }] }
-"vscode-keybindings" = { source = ".config/Code/User/keybindings.json", variants = [{ os = "macos", target = "~/Library/Application Support/Code/User/keybindings.json" }] }
-"~/.ssh/config" = { source = ".ssh/config", relative = false }
+"vscode-settings" = { source = ".config/Code/User/settings.json", variants = [
+  { os = "macos", target = "~/Library/Application Support/Code/User/settings.json" },
+] }
+"vscode-keybindings" = { source = ".config/Code/User/keybindings.json", variants = [
+  { os = "macos", target = "~/Library/Application Support/Code/User/keybindings.json" },
+] }
 # Optional: also link this repo into your folder layout; delete if unwanted.
 "~/github.com/parkerbxyz/dotfiles" = { source = "~/.dotfiles", mode = "symlink", relative = false }
 
@@ -63,23 +75,7 @@ exclude = [
 # before the links replace them.
 [bootstrap.hooks.pre-dotfiles]
 description = "Move files where links go aside"
-run = '''
-[ -n "$DOTFILES_BACKUP_DIR" ] || exit 0
-# mise replaces a ~/.config link to another folder without asking, and Brewfile
-# apps can create a ~/.config folder after the preview, so check it here. Copy
-# app settings the repo lacks first, through whatever ~/.config points to.
-config_in_the_way=""
-if [ -d ~/.config ] && [ ! ~/.config -ef "{{ mise_config_dir }}/.." ]; then
-  rsync -a --ignore-existing ~/.config/ "{{ mise_config_dir }}/.."
-  config_in_the_way=.config
-fi
-printf '%s\n' "$DOTFILES_IN_THE_WAY" "$config_in_the_way" |
-  sort -u | while IFS= read -r relative_path; do
-    [ -n "$relative_path" ] || continue
-    mkdir -p "$DOTFILES_BACKUP_DIR/$(dirname "$relative_path")" &&
-      mv ~/"$relative_path" "$DOTFILES_BACKUP_DIR/$relative_path"
-  done
-'''
+run = '"{{ mise_config_dir }}/hooks/pre-dotfiles.sh"'
 
 # --- Terminal ----------------------------------------------------------------
 
@@ -108,9 +104,5 @@ screen_lock = true
 # --- Last step ---------------------------------------------------------------
 
 [bootstrap.hooks.final]
-description = "Add the xyz profile to Terminal; check the GitHub CLI sign-in"
-run = '''
-"{{ mise_config_dir }}/hooks/terminal.sh"
-gh auth status --hostname github.com >/dev/null 2>&1 ||
-  echo "The GitHub CLI isn't signed in. Run: gh auth login" >&2
-'''
+description = "Add the xyz profile to Terminal"
+run = '"{{ mise_config_dir }}/hooks/terminal.sh"'

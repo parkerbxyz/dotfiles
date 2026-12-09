@@ -20,15 +20,15 @@ else
   # __CFBundleIdentifier: bundle ID of the app running this
   terminal_app=$(osascript -e "name of application id \"${__CFBundleIdentifier:-}\"" 2>/dev/null) || terminal_app="your terminal app"
   open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
-  echo "Give $terminal_app Full Disk Access in the System Settings pane that just opened; once the setup finishes, quit and reopen $terminal_app." >&2
+  echo "Give ${terminal_app} Full Disk Access in the System Settings pane that just opened; once the setup finishes, quit and reopen ${terminal_app}." >&2
 fi
 
 # Safari creates its settings folder on first launch.
 safari_container=~/Library/Containers/com.apple.Safari
-if [[ ! -d $safari_container ]]; then
+if [[ ! -d ${safari_container} ]]; then
   open -a Safari
   echo "Safari has been opened once to create its settings folder; quit it." >&2
 elif has_full_disk_access; then
   # mise would stop at this setting without Full Disk Access, so it's set here instead.
-  defaults write "$safari_container/Data/Library/Preferences/com.apple.Safari" AutoFillPasswords -bool false || true
+  defaults write "${safari_container}/Data/Library/Preferences/com.apple.Safari" AutoFillPasswords -bool false || true
 fi
