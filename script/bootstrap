@@ -24,9 +24,10 @@ done
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 source "${DOTFILES}/script/lib.sh"
 
-# mise and the links expect the repo at ~/.dotfiles.
-if [[ ! "${DOTFILES}" -ef "${HOME}/.dotfiles" ]]; then
-  note "Stopped: clone this repo to ~/.dotfiles, then run ~/.dotfiles/script/bootstrap."
+# mise and the links expect the repo at ~/.dotfiles, and a link there would make the clone
+# it points to look like it's in the way.
+if [[ ! "${DOTFILES}" -ef "${HOME}/.dotfiles" || -L "${HOME}/.dotfiles" ]]; then
+  note "Stopped: clone this repo to ~/.dotfiles (a folder, not a link), then run ~/.dotfiles/script/bootstrap."
   exit 1
 fi
 
@@ -57,7 +58,11 @@ brew_path="/opt/homebrew/bin/brew"
 if [[ ! -x "${brew_path}" ]]; then
   ask_for_sudo
   # The installer also installs the Xcode Command Line Tools if they're missing.
-  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || true
+fi
+if [[ ! -x "${brew_path}" ]]; then
+  note "Homebrew's installer failed (see above). Run this again once that's fixed."
+  exit 1
 fi
 eval "$("${brew_path}" shellenv)"
 ok "Installed"
@@ -68,23 +73,21 @@ step "mise and the GitHub CLI"
 cd "${HOME}"
 # On a new Mac ~/.config isn't linked yet, so load this repo's config as global config.
 export MISE_CONFIG_DIR="${DOTFILES}/.config/mise"
-if ! command -v mise >/dev/null; then
-  brew install mise
+# The GitHub sign-in step needs gh, even if the Brewfile step before it fails.
+if ! command -v mise >/dev/null || ! command -v gh >/dev/null; then
+  brew install mise gh
 elif ! mise config ls >/dev/null 2>&1 && brew list mise >/dev/null 2>&1; then
   # An older mise than the config's min_version refuses to load it; if this can't
   # upgrade it, the preview below shows mise's own error.
   brew upgrade mise || true
 fi
-# The GitHub sign-in step needs gh, even if the Brewfile step before it fails.
-command -v gh >/dev/null || brew install gh
 ok "Installed"
 
 step "mise bootstrap"
 # A Mac managed by an organization (MDM) is a work Mac, which also loads config.work.toml.
-# MISE_ENV=work forces work mode on any Mac, and an empty MISE_ENV= turns it off. The
-# choice is saved, and a saved choice skips the check.
-saved_settings="${MISE_CONFIG_DIR}/miserc.local.toml"
-if [[ -z "${MISE_ENV+set}" ]] && ! grep -q '^env *=' "${saved_settings}" 2>/dev/null &&
+# MISE_ENV=work or MISE_ENV=personal chooses for any Mac. The choice is saved, and a saved
+# choice skips the check.
+if [[ -z "${MISE_ENV:-}" ]] && ! grep -q '^env *=' "${MISE_CONFIG_DIR}/miserc.local.toml" 2>/dev/null &&
   [[ "$(profiles status -type enrollment 2>/dev/null)" == *"MDM enrollment: Yes"* ]]; then
   export MISE_ENV=work
   note "This Mac is managed by an organization, so it's set up as a work Mac."
@@ -127,13 +130,7 @@ fi
 ask_for_sudo
 # Remember the choice of config environment, such as MISE_ENV=work, for later runs.
 apply_flags=(--yes)
-if [[ -n "${MISE_ENV:-}" ]]; then
-  apply_flags+=(--save-env)
-elif [[ -n "${MISE_ENV+set}" ]]; then
-  # mise saves only a named environment, so save the empty choice here.
-  { echo 'env = []'; grep -v '^env *=' "${saved_settings}" 2>/dev/null || true; } >"${saved_settings}.new"
-  mv "${saved_settings}.new" "${saved_settings}"
-fi
+[[ -z "${MISE_ENV:-}" ]] || apply_flags+=(--save-env)
 if ! mise bootstrap "${apply_flags[@]}"; then
   note "Some steps didn't finish (see above). Fix them and run this again."
   exit 1

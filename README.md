@@ -30,11 +30,11 @@ Or do the same by hand:
    ~/.dotfiles/script/bootstrap
    ```
 
-`script/bootstrap` installs Homebrew and [mise](https://mise.jdx.dev), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, check FileVault and the screen lock, and sign in to the GitHub CLI. [`config.toml`](.config/mise/config.toml) has what every machine gets, and [`config.macos.toml`](.config/mise/config.macos.toml) the macOS setup.
+`script/bootstrap` installs Homebrew, [mise](https://mise.jdx.dev) and the GitHub CLI (or updates Homebrew's mise if it's too old for this config), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, check FileVault and the screen lock, and sign in to the GitHub CLI. [`config.toml`](.config/mise/config.toml) has what every machine gets, and [`config.macos.toml`](.config/mise/config.macos.toml) the macOS setup.
 
-After installing Homebrew and mise (or updating Homebrew's mise if it's too old for this config), it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. Real files where dotfile links go, such as a `~/.config` folder, are moved to `~/.pre-dotfiles-<time>` right before the dotfiles are linked, and app settings from that `~/.config` that the repo doesn't have are copied back. It's safe to run again at any time.
+First it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. Real files where dotfile links go, such as a `~/.config` folder, are moved to `~/.pre-dotfiles-<time>` right before the dotfiles are linked, and app settings from that `~/.config` that the repo doesn't have are copied back. It's safe to run again at any time.
 
-A Mac managed by an organization (MDM) is set up as a work Mac, which also gets [`config.work.toml`](.config/mise/config.work.toml), and mise remembers that for later runs. To choose for yourself, set `MISE_ENV` when you run the script: `MISE_ENV=work` makes any Mac a work Mac, and an empty `MISE_ENV=` sets up a managed Mac without the work config. Either choice is remembered too:
+A Mac managed by an organization (MDM) is set up as a work Mac, which also gets [`config.work.toml`](.config/mise/config.work.toml), and mise remembers that for later runs. To choose for yourself, set `MISE_ENV` when you run the script: `MISE_ENV=work` makes any Mac a work Mac, and `MISE_ENV=personal` sets up a managed Mac without the work config. Either choice is remembered too:
 
 ```sh
 MISE_ENV=work ~/.dotfiles/script/bootstrap

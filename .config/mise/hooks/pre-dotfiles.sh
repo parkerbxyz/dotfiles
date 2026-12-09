@@ -12,10 +12,23 @@ repo_config="$(cd -P "$(dirname "$0")/../.." && pwd)"
 # mise replaces a ~/.config link to another folder without asking, and Brewfile apps can
 # create a ~/.config folder after the preview, so check it here. Copy app settings the
 # repo lacks first, through whatever ~/.config points to.
+# macOS's rsync replaces what the repo has with a link despite --ignore-existing, so list
+# links where the repo already has something, such as Stow's links into it, to leave out.
+links_the_repo_has() {
+  local link relative_path
+  find "${HOME}/.config/" -type l -print0 | while IFS= read -r -d '' link; do
+    relative_path="${link#"${HOME}/.config/"}"
+    if [[ -e "${repo_config}/${relative_path}" || -L "${repo_config}/${relative_path}" ]]; then
+      echo "/${relative_path}"
+    fi
+  done
+}
+
 config_in_the_way=""
 if [[ -d "${HOME}/.config" && ! "${HOME}/.config" -ef "${repo_config}" ]]; then
   copy_status=0
-  rsync -a --ignore-existing "${HOME}/.config/" "${repo_config}" || copy_status=$?
+  rsync -a --ignore-existing --exclude-from=<(links_the_repo_has) "${HOME}/.config/" "${repo_config}" ||
+    copy_status=$?
   case "${copy_status}" in
     0) ;;
     # Some files couldn't be read or vanished; moving ~/.config aside keeps them.
