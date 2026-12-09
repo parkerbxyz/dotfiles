@@ -1,6 +1,8 @@
 # macOS settings for mise bootstrap
-# Apply: mise bootstrap --only macos-defaults,user,final-hook (add --dry-run to preview)
-# Check drift: mise bootstrap status (Safari AutoFill: mise bootstrap --only final-hook)
+# Apply: mise bootstrap --only macos-defaults,user,final-hook
+# Preview: the same command with --dry-run
+# Check drift: mise bootstrap status
+# Check Safari AutoFill: mise bootstrap --only final-hook
 # Settings marked host = "current" are per-Mac (ByHost).
 
 min_version = "2026.12.5"

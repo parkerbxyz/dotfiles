@@ -66,10 +66,9 @@ run = '''
 # Brewfile apps can create a ~/.config folder after the preview made the list.
 { printf '%s\n' "$DOTFILES_IN_THE_WAY"; [ ! -d ~/.config ] || [ -L ~/.config ] || echo .config; } |
   sort -u | while IFS= read -r relative_path; do
-    [ -z "$relative_path" ] || {
-      mkdir -p "$DOTFILES_BACKUP_DIR/$(dirname "$relative_path")" &&
-        mv ~/"$relative_path" "$DOTFILES_BACKUP_DIR/$relative_path"
-    }
+    [ -n "$relative_path" ] || continue
+    mkdir -p "$DOTFILES_BACKUP_DIR/$(dirname "$relative_path")" &&
+      mv ~/"$relative_path" "$DOTFILES_BACKUP_DIR/$relative_path"
   done
 # Keep app settings the repo lacks, through the ~/.config link mise makes next.
 [ ! -d "$DOTFILES_BACKUP_DIR/.config" ] || rsync -a --ignore-existing "$DOTFILES_BACKUP_DIR/.config/" "{{ mise_config_dir }}/.."

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# mise bootstrap post-user hook: restarts apps, turns off Safari's AutoFill and says what's left to do.
-# Never fails the run.
+# mise bootstrap post-user hook: restarts apps, turns off Safari's AutoFill and says what's
+# left to do. Never fails the run.
 
 # mise doesn't restart apps after writing their settings.
 killall Dock Finder 2>/dev/null
@@ -29,6 +29,6 @@ if [[ ! -d $safari_container ]]; then
   open -a Safari
   echo "Safari has been opened once to create its settings folder; quit it." >&2
 elif has_full_disk_access; then
-  # mise stops the macOS settings step at a setting it can't write, so this one is set here once it can be.
+  # mise would stop at this setting without Full Disk Access, so it's set here instead.
   defaults write "$safari_container/Data/Library/Preferences/com.apple.Safari" AutoFillPasswords -bool false || true
 fi
