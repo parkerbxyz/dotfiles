@@ -68,9 +68,6 @@ fi
 ok "Installed"
 
 step "mise bootstrap"
-# The preview checks the Brewfile without updating Homebrew, so it changes nothing, and the
-# real run then installs just what it listed.
-export HOMEBREW_NO_AUTO_UPDATE=1
 # A new Mac can already have a ~/.config folder, which mise won't replace with the link to
 # this repo's .config. The pre-dotfiles hook in bootstrap.toml moves it aside to this path.
 DOTFILES_CONFIG_BACKUP="$HOME/.config.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
