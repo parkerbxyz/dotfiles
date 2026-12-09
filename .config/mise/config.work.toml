@@ -3,7 +3,7 @@
 # The clones need GitHub, and a brand-new Mac isn't signed in yet. gh saves the
 # sign-in in the macOS keychain, where git also looks.
 [bootstrap.hooks.pre-repos]
-description = "Sign in to GitHub so the work repositories can be cloned"
+description = "Sign in to GitHub so work repositories can be cloned"
 run = '''
 gh auth status --hostname github.com >/dev/null 2>&1 ||
   gh auth login --hostname github.com --git-protocol https --web

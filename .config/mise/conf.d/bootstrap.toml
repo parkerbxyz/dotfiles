@@ -7,7 +7,7 @@ run = '''
 cd -P "{{ mise_config_dir }}/../.."
 brew bundle check >/dev/null 2>&1 ||
   brew bundle install ||
-  echo "Some Brewfile items failed (see above). App Store apps need you signed in to the App Store. Then run: brew bundle install --file $PWD/Brewfile" >&2
+  echo "Some Brewfile items failed (see above). App Store apps need you signed in to the App Store. Sign in, then run the setup again." >&2
 '''
 
 # --- Touch ID for sudo -------------------------------------------------------
