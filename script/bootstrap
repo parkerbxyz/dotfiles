@@ -8,11 +8,11 @@ set -euo pipefail
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
 # Codespaces runs this in preference to script/setup, so hand off when not on a Mac.
-[ "$(uname -s)" = "Darwin" ] || exec "$DOTFILES/script/setup"
+[ "$(uname -s)" = "Darwin" ] || exec "${DOTFILES}/script/setup"
 
 ASSUME_YES=""
 for arg in "$@"; do
-  case "$arg" in
+  case "${arg}" in
     -y | --yes) ASSUME_YES=1 ;;
     *)
       echo "Usage: script/bootstrap [--yes]" >&2
@@ -22,9 +22,9 @@ for arg in "$@"; do
 done
 
 # shellcheck source-path=SCRIPTDIR source=lib.sh
-source "$DOTFILES/script/lib.sh"
+source "${DOTFILES}/script/lib.sh"
 
-if [ -z "$ASSUME_YES" ] && [ ! -t 0 ]; then
+if [ -z "${ASSUME_YES}" ] && [ ! -t 0 ]; then
   note "Stopped: run this in a terminal, where it can ask for sudo and confirm."
   exit 1
 fi
@@ -43,21 +43,21 @@ caffeinate -s -w "$$" &
 step "Homebrew"
 brew_path="/opt/homebrew/bin/brew"
 [ "$(uname -m)" = "arm64" ] || brew_path="/usr/local/bin/brew"
-if [ ! -x "$brew_path" ]; then
+if [ ! -x "${brew_path}" ]; then
   # The installer also installs the Xcode Command Line Tools if they're missing.
   NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
-eval "$("$brew_path" shellenv)"
+eval "$("${brew_path}" shellenv)"
 ok "Installed"
 
 step "mise"
 # From the home folder, mise loads only the config below, not the config of the folder
 # this was started from.
-cd "$HOME"
+cd "${HOME}"
 # On a new Mac ~/.config isn't linked yet, so load this repo's config as global config,
 # and link the dotfiles from this clone.
-export MISE_CONFIG_DIR="$DOTFILES/.config/mise"
-export MISE_DOTFILES_ROOT="$DOTFILES"
+export MISE_CONFIG_DIR="${DOTFILES}/.config/mise"
+export MISE_DOTFILES_ROOT="${DOTFILES}"
 if ! command -v mise >/dev/null; then
   brew install mise
 elif ! mise config ls >/dev/null 2>&1 && brew list mise >/dev/null 2>&1; then
@@ -76,17 +76,17 @@ if [ -z "${MISE_ENV+set}" ] && [[ "$(profiles status -type enrollment 2>/dev/nul
 fi
 # mise won't replace real files where its links go, such as a ~/.config folder, so the
 # pre-dotfiles hook in bootstrap.toml moves the ones its dry run lists aside to this path.
-DOTFILES_BACKUP_DIR="$HOME/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
+DOTFILES_BACKUP_DIR="${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
 # Leave out this repo itself, in case it was cloned where one of the links goes.
 DOTFILES_IN_THE_WAY="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p' |
-  awk -v repo_path="${DOTFILES#"$HOME"/}/" 'index(repo_path, $0 "/") != 1')" || true
+  awk -v repo_path="${DOTFILES#"${HOME}"/}/" 'index(repo_path, $0 "/") != 1')" || true
 export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
 # mise asks before some parts but not others (the Brewfile hook just runs), and without
 # a terminal it asks nothing, so preview the whole run and ask once here.
 preview_flags=(--dry-run)
-if [ -n "$DOTFILES_IN_THE_WAY" ]; then
-  note "Applying moves these to $DOTFILES_BACKUP_DIR, then copies back app settings in ~/.config that this repo doesn't have:"
-  printf '%s\n' "$DOTFILES_IN_THE_WAY" | sed 's|^|    ~/|'
+if [ -n "${DOTFILES_IN_THE_WAY}" ]; then
+  note "Applying moves these to ${DOTFILES_BACKUP_DIR}, then copies back app settings in ~/.config that this repo doesn't have:"
+  printf '%s\n' "${DOTFILES_IN_THE_WAY}" | sed 's|^|    ~/|'
   # Until they're moved, previewing the dotfiles would stop at them.
   preview_flags+=(--skip dotfiles)
 elif grep -q ' missing$' <<<"$(mise bootstrap repos status 2>/dev/null)"; then
@@ -100,13 +100,13 @@ if ! mise bootstrap "${preview_flags[@]}"; then
 fi
 # The preview shows the Brewfile hook only as a command, so list what it would install.
 # Applying runs that install, so leave out brew's advice to run it.
-brewfile_status="$(brew bundle check --verbose --file "$DOTFILES/Brewfile" 2>&1)" || true
-sed '/^Satisfy missing dependencies/d' <<<"$brewfile_status"
-if [ -z "$ASSUME_YES" ]; then
+brewfile_status="$(brew bundle check --verbose --file "${DOTFILES}/Brewfile" 2>&1)" || true
+sed '/^Satisfy missing dependencies/d' <<<"${brewfile_status}"
+if [ -z "${ASSUME_YES}" ]; then
   # App Store apps install or update only when signed in, which mas can't check.
-  grep -q '^→ App ' <<<"$brewfile_status" && note "Sign in to the App Store if you aren't already."
+  grep -q '^→ App ' <<<"${brewfile_status}" && note "Sign in to the App Store if you aren't already."
   read -rp "Apply these changes? [y/N] " answer || answer=""
-  if [[ ! $answer =~ ^[yY]([eE][sS])?$ ]]; then
+  if [[ ! ${answer} =~ ^[yY]([eE][sS])?$ ]]; then
     note "Stopped. mise bootstrap applied nothing."
     exit 0
   fi
