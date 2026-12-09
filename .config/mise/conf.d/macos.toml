@@ -1,5 +1,5 @@
 # macOS settings for mise bootstrap
-# Apply: mise bootstrap --only macos-defaults (add --dry-run to preview)
+# Apply: mise bootstrap --only macos-defaults,final-hook (add --dry-run to preview)
 # Check drift: mise bootstrap status
 # Settings marked host = "current" are per-Mac (ByHost).
 
@@ -12,6 +12,14 @@ run = 'killall "System Settings" 2>/dev/null || true'
 [bootstrap.hooks.post-defaults]
 description = "Restart the Dock and Finder; turn off Safari's AutoFill once it can; say what's left to do"
 run = '"{{ mise_config_dir }}/hooks/post-defaults.sh"'
+
+[bootstrap.hooks.final]
+description = "Fail the run while Safari's AutoFill is still on"
+run = '''
+[ "$(defaults read ~/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari AutoFillPasswords 2>/dev/null)" = 0 ] && exit
+echo "Safari's AutoFill is still on. Run the setup again once the steps above are done." >&2
+exit 1
+'''
 
 # --- General -----------------------------------------------------------------
 

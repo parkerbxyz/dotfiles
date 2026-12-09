@@ -71,7 +71,7 @@ ok "Linked"
 
 step "macOS settings"
 # From the home folder, mise loads only ~/.config/mise, not the config of the folder this was started from.
-if mise -C "$HOME" bootstrap --only macos-defaults --yes; then
+if mise -C "$HOME" bootstrap --only macos-defaults,final-hook --yes; then
   ok "Applied"
 else
   note "Not all applied (see above). Run this again once that's fixed."
