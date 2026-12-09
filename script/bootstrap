@@ -71,7 +71,9 @@ step "mise bootstrap"
 # mise won't replace real files where its links go, such as a ~/.config folder, so the
 # pre-dotfiles hook in bootstrap.toml moves the ones its dry run lists aside to this path.
 DOTFILES_BACKUP="$HOME/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
-DOTFILES_CONFLICTS="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p')" || true
+# Leave out this repo itself, in case it was cloned where one of the links goes
+DOTFILES_CONFLICTS="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p' |
+  awk -v repo="${DOTFILES#"$HOME"/}/" 'index(repo, $0 "/") != 1')" || true
 export DOTFILES_BACKUP DOTFILES_CONFLICTS
 # mise asks before some parts but not others (the Brewfile hook just runs), and without
 # a terminal it asks nothing, so preview the whole run and ask once here.
