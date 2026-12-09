@@ -1,0 +1,39 @@
+# --- Dotfiles ----------------------------------------------------------------
+
+# The repository's committed files, linked into ~
+[dotfile_groups.home]
+root = "."
+relative = true
+manifest = "git"
+# Library and .ssh are linked by the entries below
+exclude = [
+  "/.gitattributes",
+  "/.github",
+  "/.gitignore",
+  "/.ssh",
+  "/LICENSE*",
+  "/Library",
+  "/README*",
+  "/docs",
+  "/script",
+  "/terminal",
+]
+
+# One link for all of ~/.config, so files apps create there land in the repo
+[dotfile_groups.home.entries]
+"~/.config" = { mode = "symlink" }
+# The repo's Library/.../Code/User is a link to .config/Code/User; link each
+# file through it
+"~/Library/Application Support/Code/User/settings.json" = { source = "Library/Application Support/Code/User/settings.json" }
+"~/Library/Application Support/Code/User/keybindings.json" = { source = "Library/Application Support/Code/User/keybindings.json" }
+"~/.ssh/config" = { source = ".ssh/config", relative = false }
+"~/github.com/parkerbxyz/dotfiles" = { source = "~/.dotfiles", mode = "symlink", relative = false }
+
+# The linter config lives in a work repository that not every Mac has
+[bootstrap.hooks.post-dotfiles]
+description = "Link the Go linter config into ~/github.com/github"
+run = '''
+src=~/github.com/github/go-linter/.golangci.toml
+dst=~/github.com/github/.golangci.toml
+if [ -f "$src" ] && [ ! -e "$dst" ] && [ ! -L "$dst" ]; then ln -s "$src" "$dst"; fi
+'''
