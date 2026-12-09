@@ -1,26 +1,17 @@
 # Work Mac setup, loaded only in the work environment (see the README).
 
-# A brand-new Mac isn't signed in to GitHub yet, and the clones need it. gh
-# saves the sign-in in the macOS keychain, where git also looks.
+# The clones need GitHub, and a brand-new Mac isn't signed in yet. gh saves the
+# sign-in in the macOS keychain, where git also looks.
 [bootstrap.hooks.pre-repos]
 description = "Sign in to GitHub so the work repositories can be cloned"
 run = '''
-command -v gh >/dev/null && ! gh auth status --hostname github.com >/dev/null 2>&1 || exit 0
-if [ -t 0 ] && gh auth login --hostname github.com --git-protocol https --web; then exit 0; fi
-echo "Not signed in to GitHub, so the work repositories wait. Run: gh auth login" >&2
+gh auth status --hostname github.com >/dev/null 2>&1 ||
+  gh auth login --hostname github.com --git-protocol https --web
 '''
 
 [bootstrap.repos]
-# Optional, so if the sign-in is skipped, the rest of setup still runs.
-"~/github.com/github/go-linter" = { url = "https://github.com/github/go-linter.git", optional = true }
+"~/github.com/github/go-linter" = { url = "https://github.com/github/go-linter.git" }
 
-# Work repositories under ~/github.com/github find this config in their parent
-# folder. A hook links it only once the clone exists, since a dotfile link to a
-# missing file would stop the dry run.
-[bootstrap.hooks.post-dotfiles]
-description = "Link the Go linter config into ~/github.com/github"
-run = '''
-linter_config=~/github.com/github/go-linter/.golangci.toml
-link=~/github.com/github/.golangci.toml
-if [ -f "$linter_config" ] && [ ! -e "$link" ] && [ ! -L "$link" ]; then ln -s "$linter_config" "$link"; fi
-'''
+# Work repositories under ~/github.com/github find this in their parent folder.
+[dotfiles]
+"~/github.com/github/.golangci.toml" = { source = "~/github.com/github/go-linter/.golangci.toml", mode = "symlink", relative = false }

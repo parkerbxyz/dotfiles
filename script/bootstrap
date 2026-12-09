@@ -89,6 +89,10 @@ if [ -n "$DOTFILES_IN_THE_WAY" ]; then
   printf '%s\n' "$DOTFILES_IN_THE_WAY" | sed 's|^|    ~/|'
   # Until they're moved, previewing the dotfiles would stop at them.
   preview_flags+=(--skip dotfiles)
+elif grep -q ' missing$' <<<"$(mise bootstrap repos status 2>/dev/null)"; then
+  # Links into a repository that isn't cloned yet can't be previewed until it is.
+  note "The dotfile links are checked once the repositories they need are cloned."
+  preview_flags+=(--skip dotfiles)
 fi
 if ! mise bootstrap "${preview_flags[@]}"; then
   note "mise bootstrap can't apply this config (see above). Fix that and run this again."
