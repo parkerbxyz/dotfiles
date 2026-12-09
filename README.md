@@ -33,6 +33,7 @@ After installing Homebrew and mise (or updating Homebrew's mise if it's too old 
 ## Day to day
 
 - After installing or removing apps, run `script/update-brewfile` and commit the `Brewfile`.
+- To add a dotfile, put it in the repo and `git add` it (only files Git tracks are linked), then run `mise dot apply`. A file that goes anywhere other than the top level of your home directory or its `.config` folder needs an entry under `[dotfile_groups.home.entries]` in [`bootstrap.toml`](.config/mise/conf.d/bootstrap.toml). mise's [dotfiles docs](https://mise.jdx.dev/dotfiles/managed.html) cover the other `mise dot` commands.
 - To check a Mac for drift, run `mise bootstrap status` and `brew bundle check --file ~/.dotfiles/Brewfile`, or `mise bootstrap --dry-run` to preview what a run would change.
 - To catch another Mac up, run `script/bootstrap` again.
 
