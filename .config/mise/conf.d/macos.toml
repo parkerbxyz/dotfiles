@@ -10,7 +10,7 @@ description = "Quit System Settings, which can write its own values back over mi
 run = 'killall "System Settings" 2>/dev/null || true'
 
 [bootstrap.hooks.post-defaults]
-description = "Restart the Dock and Finder; turn off Safari's AutoFill; say what's left to do"
+description = "Restart the Dock and Finder; turn off Safari's AutoFill once it can; say what's left to do"
 run = '"{{ mise_config_dir }}/hooks/post-defaults.sh"'
 
 # --- General -----------------------------------------------------------------
