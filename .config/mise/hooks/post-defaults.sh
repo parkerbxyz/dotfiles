@@ -1,4 +1,5 @@
-#!/bin/sh
+#!/usr/bin/env bash
+#
 # mise bootstrap post-defaults hook: restarts apps and prints reminders. Never fails the run.
 
 # mise doesn't restart apps after writing their settings

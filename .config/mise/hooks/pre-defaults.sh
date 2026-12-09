@@ -1,4 +1,5 @@
-#!/bin/sh
+#!/usr/bin/env bash
+#
 # mise bootstrap pre-defaults hook: stops the run until Safari's settings can be written,
 # then quits System Settings.
 
@@ -13,7 +14,7 @@ if ! head -c 1 "/Library/Application Support/com.apple.TCC/TCC.db" >/dev/null 2>
 fi
 
 # Safari creates its settings folder on first launch; until then mise writes where Safari won't look
-if [ ! -d ~/Library/Containers/com.apple.Safari ]; then
+if [[ ! -d ~/Library/Containers/com.apple.Safari ]]; then
   open -a Safari
   echo "Safari has been opened once to create its settings folder. Quit it, then run the setup again." >&2
   exit 1
