@@ -52,8 +52,9 @@ exclude = [
 # One link for all of ~/.config, so files apps create there land in the repo.
 [dotfile_groups.home.entries]
 "~/.config" = { mode = "symlink" }
-"~/Library/Application Support/Code/User/settings.json" = { source = ".config/Code/User/settings.json" }
-"~/Library/Application Support/Code/User/keybindings.json" = { source = ".config/Code/User/keybindings.json" }
+# On macOS only: elsewhere VS Code reads ~/.config/Code/User, linked above.
+"vscode-settings" = { source = ".config/Code/User/settings.json", variants = [{ os = "macos", target = "~/Library/Application Support/Code/User/settings.json" }] }
+"vscode-keybindings" = { source = ".config/Code/User/keybindings.json", variants = [{ os = "macos", target = "~/Library/Application Support/Code/User/keybindings.json" }] }
 "~/.ssh/config" = { source = ".ssh/config", relative = false }
 # Optional: also link this repo into your folder layout; delete if unwanted.
 "~/github.com/parkerbxyz/dotfiles" = { source = "~/.dotfiles", mode = "symlink", relative = false }
