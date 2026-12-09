@@ -70,8 +70,8 @@ fi
 ok "Linked"
 
 step "macOS settings"
-# From ~, mise reads the linked ~/.config/mise as global config, not the repo's copy as project config.
-if (cd "$HOME" && mise bootstrap --only macos-defaults --yes); then
+# From ~, mise loads ~/.config/mise as global config, which needs no `mise trust`; from the repo it'd be untrusted project config.
+if mise -C "$HOME" bootstrap --only macos-defaults --yes; then
   ok "Applied"
 else
   note "Not applied (see above). Run this again once that's fixed."
