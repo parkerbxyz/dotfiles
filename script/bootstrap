@@ -69,8 +69,16 @@ if ! (cd "$DOTFILES" && stow -v --target "$HOME" .); then
 fi
 ok "Linked"
 
+step "macOS settings"
+# From ~, mise reads the linked ~/.config/mise as global config, not the repo's copy as project config.
+if (cd "$HOME" && mise bootstrap --only macos-defaults --yes); then
+  ok "Applied"
+else
+  note "Not applied (see above). Run this again once that's fixed."
+fi
+
 # These print their own headings, using the same helpers.
-for script in defaults terminal shell symlinks; do
+for script in terminal shell symlinks; do
   "$DOTFILES/script/$script"
 done
 
