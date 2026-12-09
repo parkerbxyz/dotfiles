@@ -8,7 +8,6 @@ echo "Trackpad, Dark mode and battery percentage changes take effect after you l
 
 # Safari's settings and ~/Desktop's attributes need Full Disk Access
 full_disk_access() { head -c 1 "/Library/Application Support/com.apple.TCC/TCC.db" &>/dev/null; }
-safari=~/Library/Containers/com.apple.Safari
 
 if full_disk_access; then
   # iCloud marks ~/Desktop with this attribute when Desktop & Documents sync is on
@@ -24,6 +23,7 @@ else
 fi
 
 # Safari creates its settings folder on first launch
+safari=~/Library/Containers/com.apple.Safari
 if [[ ! -d $safari ]]; then
   open -a Safari
   echo "Safari has been opened once to create its settings folder; quit it." >&2
