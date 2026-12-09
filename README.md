@@ -4,6 +4,16 @@ My system and application configuration files.
 
 ## New Mac setup
 
+Run this in Terminal:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash
+```
+
+It installs Homebrew if it's missing (which also installs the Xcode Command Line Tools, so `git` works), then clones this repository to `~/.dotfiles`, or uses the clone that's already there, and runs `script/bootstrap`. To pass options to `script/bootstrap`, end the command with `bash -s -- --yes` instead of `bash`.
+
+Or do the same by hand:
+
 1. Clone this repository. If the Xcode Command Line Tools aren't installed yet, macOS offers to install them so `git` works.
 
    ```sh
@@ -16,9 +26,9 @@ My system and application configuration files.
    ~/.dotfiles/script/bootstrap
    ```
 
-   It installs Homebrew and [mise](https://mise.jdx.dev), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, check FileVault and the screen lock, and check that the GitHub CLI is signed in (see [`.config/mise/conf.d`](.config/mise/conf.d)).
+`script/bootstrap` installs Homebrew and [mise](https://mise.jdx.dev), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, check FileVault and the screen lock, and check that the GitHub CLI is signed in (see [`.config/mise/conf.d`](.config/mise/conf.d)).
 
-   After installing Homebrew and mise (or updating Homebrew's mise if it's too old for this config), it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. If `~/.config` is a folder, it's moved to `~/.config.pre-dotfiles-<time>` right before the dotfiles are linked. It's safe to run again at any time.
+After installing Homebrew and mise (or updating Homebrew's mise if it's too old for this config), it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. If `~/.config` is a folder, it's moved to `~/.config.pre-dotfiles-<time>` right before the dotfiles are linked. It's safe to run again at any time.
 
 ## Day to day
 
