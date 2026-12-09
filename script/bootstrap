@@ -8,7 +8,7 @@ set -euo pipefail
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
 # Codespaces runs this in preference to script/setup, so hand off when not on a Mac.
-[ "$(uname -s)" = "Darwin" ] || exec "${DOTFILES}/script/setup"
+[[ "$(uname -s)" == "Darwin" ]] || exec "${DOTFILES}/script/setup"
 
 ASSUME_YES=""
 for arg in "$@"; do
@@ -24,7 +24,7 @@ done
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 source "${DOTFILES}/script/lib.sh"
 
-if [ -z "${ASSUME_YES}" ] && [ ! -t 0 ]; then
+if [[ -z "${ASSUME_YES}" && ! -t 0 ]]; then
   note "Stopped: run this in a terminal, where it can ask for sudo and confirm."
   exit 1
 fi
@@ -42,8 +42,8 @@ caffeinate -s -w "$$" &
 
 step "Homebrew"
 brew_path="/opt/homebrew/bin/brew"
-[ "$(uname -m)" = "arm64" ] || brew_path="/usr/local/bin/brew"
-if [ ! -x "${brew_path}" ]; then
+[[ "$(uname -m)" == "arm64" ]] || brew_path="/usr/local/bin/brew"
+if [[ ! -x "${brew_path}" ]]; then
   # The installer also installs the Xcode Command Line Tools if they're missing.
   NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
@@ -70,7 +70,7 @@ ok "Installed"
 step "mise bootstrap"
 # A Mac managed by an organization (MDM) is a work Mac, which also loads config.work.toml.
 # MISE_ENV=work forces work mode on any Mac, and an empty MISE_ENV= turns it off.
-if [ -z "${MISE_ENV+set}" ] && [[ "$(profiles status -type enrollment 2>/dev/null)" == *"MDM enrollment: Yes"* ]]; then
+if [[ -z "${MISE_ENV+set}" && "$(profiles status -type enrollment 2>/dev/null)" == *"MDM enrollment: Yes"* ]]; then
   export MISE_ENV=work
   note "This Mac is managed by an organization, so it's set up as a work Mac."
 fi
@@ -84,7 +84,7 @@ export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
 # mise asks before some parts but not others (the Brewfile hook just runs), and without
 # a terminal it asks nothing, so preview the whole run and ask once here.
 preview_flags=(--dry-run)
-if [ -n "${DOTFILES_IN_THE_WAY}" ]; then
+if [[ -n "${DOTFILES_IN_THE_WAY}" ]]; then
   note "Applying moves these to ${DOTFILES_BACKUP_DIR}, then copies back app settings in ~/.config that this repo doesn't have:"
   printf '%s\n' "${DOTFILES_IN_THE_WAY}" | sed 's|^|    ~/|'
   # Until they're moved, previewing the dotfiles would stop at them.
@@ -102,7 +102,7 @@ fi
 # Applying runs that install, so leave out brew's advice to run it.
 brewfile_status="$(brew bundle check --verbose --file "${DOTFILES}/Brewfile" 2>&1)" || true
 sed '/^Satisfy missing dependencies/d' <<<"${brewfile_status}"
-if [ -z "${ASSUME_YES}" ]; then
+if [[ -z "${ASSUME_YES}" ]]; then
   # App Store apps install or update only when signed in, which mas can't check.
   grep -q '^→ App ' <<<"${brewfile_status}" && note "Sign in to the App Store if you aren't already."
   read -rp "Apply these changes? [y/N] " answer || answer=""
@@ -113,7 +113,7 @@ if [ -z "${ASSUME_YES}" ]; then
 fi
 # Remember a config environment, such as MISE_ENV=work, for later runs on this Mac.
 apply_flags=(--yes)
-[ -z "${MISE_ENV:-}" ] || apply_flags+=(--save-env)
+[[ -z "${MISE_ENV:-}" ]] || apply_flags+=(--save-env)
 if ! mise bootstrap "${apply_flags[@]}"; then
   note "Some steps didn't finish (see above). Fix them and run this again."
   exit 1
