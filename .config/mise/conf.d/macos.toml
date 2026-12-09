@@ -6,11 +6,11 @@
 min_version = "2026.12.5"
 
 [bootstrap.hooks.pre-defaults]
-description = "Quit System Settings"
-run = '"{{ mise_config_dir }}/hooks/pre-defaults.sh"'
+description = "Quit System Settings, which can write its own values back over mise's"
+run = 'killall "System Settings" 2>/dev/null || true'
 
 [bootstrap.hooks.post-defaults]
-description = "Restart the Dock and Finder; say what's left to do (log out, Full Disk Access, Safari, iCloud Desktop & Documents)"
+description = "Restart the Dock and Finder; turn off Safari's AutoFill; say what's left to do"
 run = '"{{ mise_config_dir }}/hooks/post-defaults.sh"'
 
 # --- General -----------------------------------------------------------------
@@ -125,6 +125,4 @@ value = "dateAdded"
 [bootstrap.settings.macos.defaults."com.apple.Safari.SandboxBroker"]
 ShowDevelopMenu = true
 
-# Needs Full Disk Access
-[bootstrap.settings.macos.defaults."com.apple.Safari"]
-AutoFillPasswords = false
+# Safari's AutoFill setting is turned off in hooks/post-defaults.sh instead
