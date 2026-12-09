@@ -35,7 +35,17 @@ main() {
     git clone https://github.com/parkerbxyz/dotfiles.git "${dotfiles}"
     ok "Cloned to ${dotfiles}"
   else
-    ok "Using the clone already at ${dotfiles}"
+    local origin_url
+    origin_url="$(git -C "${dotfiles}" remote get-url origin 2>/dev/null || true)"
+    if [[ ! "${origin_url}" =~ github\.com[:/]parkerbxyz/dotfiles(\.git)?/?$ ]]; then
+      note "Stopped: ${dotfiles} isn't a clone of parkerbxyz/dotfiles. Move it aside and run this again."
+      exit 1
+    fi
+    if [[ -z "$(git -C "${dotfiles}" status --porcelain)" ]] && git -C "${dotfiles}" pull --ff-only --quiet; then
+      ok "Updated the clone at ${dotfiles}"
+    else
+      note "Using the clone at ${dotfiles} as it is: it has local changes or couldn't be updated."
+    fi
   fi
 
   # Under `curl | bash`, this script's input is the download, so give script/bootstrap the

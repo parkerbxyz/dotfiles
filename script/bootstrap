@@ -24,6 +24,12 @@ done
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 source "${DOTFILES}/script/lib.sh"
 
+# mise and the links expect the repo at ~/.dotfiles.
+if [[ ! "${DOTFILES}" -ef "${HOME}/.dotfiles" ]]; then
+  note "Stopped: clone this repo to ~/.dotfiles, then run ~/.dotfiles/script/bootstrap."
+  exit 1
+fi
+
 if [[ -z "${ASSUME_YES}" && ! -t 0 ]]; then
   note "Stopped: run this in a terminal, where it can ask for sudo and confirm."
   exit 1
@@ -60,10 +66,8 @@ step "mise and the GitHub CLI"
 # From the home folder, mise loads only the config below, not the config of the folder
 # this was started from.
 cd "${HOME}"
-# On a new Mac ~/.config isn't linked yet, so load this repo's config as global config,
-# and link the dotfiles from this clone.
+# On a new Mac ~/.config isn't linked yet, so load this repo's config as global config.
 export MISE_CONFIG_DIR="${DOTFILES}/.config/mise"
-export MISE_DOTFILES_ROOT="${DOTFILES}"
 if ! command -v mise >/dev/null; then
   brew install mise
 elif ! mise config ls >/dev/null 2>&1 && brew list mise >/dev/null 2>&1; then
@@ -88,9 +92,7 @@ fi
 # mise won't replace real files where its links go, such as a ~/.config folder, so the
 # pre-dotfiles hook in config.toml moves the ones its dry run lists aside to this path.
 DOTFILES_BACKUP_DIR="${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
-# Leave out this repo itself, in case it was cloned where one of the links goes.
-DOTFILES_IN_THE_WAY="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p' |
-  awk -v repo_path="${DOTFILES#"${HOME}"/}/" 'index(repo_path, $0 "/") != 1')" || true
+DOTFILES_IN_THE_WAY="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p')" || true
 export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
 # mise asks before some parts but not others (the Brewfile hook just runs), and without
 # a terminal it asks nothing, so preview the whole run and ask once here.

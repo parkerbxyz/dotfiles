@@ -10,7 +10,7 @@ Run this in Terminal:
 curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash
 ```
 
-It installs Homebrew if it's missing (which also installs the Xcode Command Line Tools, so `git` works), then clones this repository to `~/.dotfiles`, or uses the clone that's already there, and runs `script/bootstrap`. To pass options to `script/bootstrap`, end the command with `bash -s --` and the options instead of `bash`:
+It installs Homebrew if it's missing (which also installs the Xcode Command Line Tools, so `git` works), then clones this repository to `~/.dotfiles` (or updates the clone already there, unless it has local changes) and runs `script/bootstrap`. To pass options to `script/bootstrap`, end the command with `bash -s --` and the options instead of `bash`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash -s -- --yes
