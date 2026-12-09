@@ -55,6 +55,7 @@ exclude = [
 "~/Library/Application Support/Code/User/settings.json" = { source = ".config/Code/User/settings.json" }
 "~/Library/Application Support/Code/User/keybindings.json" = { source = ".config/Code/User/keybindings.json" }
 "~/.ssh/config" = { source = ".ssh/config", relative = false }
+# Optional: also link this repo into your folder layout; delete if unwanted.
 "~/github.com/parkerbxyz/dotfiles" = { source = "~/.dotfiles", mode = "symlink", relative = false }
 
 # script/bootstrap sets the variables, so files are moved aside only right
@@ -72,15 +73,6 @@ run = '''
   done
 # Keep app settings the repo lacks, through the ~/.config link mise makes next.
 [ ! -d "$DOTFILES_BACKUP_DIR/.config" ] || rsync -a --ignore-existing "$DOTFILES_BACKUP_DIR/.config/" "{{ mise_config_dir }}/.."
-'''
-
-# The linter config lives in a work repository that not every Mac has.
-[bootstrap.hooks.post-dotfiles]
-description = "Link the Go linter config into ~/github.com/github"
-run = '''
-linter_config=~/github.com/github/go-linter/.golangci.toml
-link=~/github.com/github/.golangci.toml
-if [ -f "$linter_config" ] && [ ! -e "$link" ] && [ ! -L "$link" ]; then ln -s "$linter_config" "$link"; fi
 '''
 
 # --- Terminal ----------------------------------------------------------------

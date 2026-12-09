@@ -2,6 +2,7 @@
 .config/fish/completions/
 .config/fish/fish_variables
 .config/gh/hosts.yml
+.config/mise/miserc.local.toml
 .config/github-copilot/settings.json
 .config/op/config
 

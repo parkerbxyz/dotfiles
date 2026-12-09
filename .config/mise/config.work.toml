@@ -1,0 +1,16 @@
+# Work Mac setup, loaded only in the work environment (see the README).
+
+[bootstrap.repos]
+# Optional, so a Mac not signed in to GitHub yet skips it until the next run.
+"~/github.com/github/go-linter" = { url = "https://github.com/github/go-linter.git", optional = true }
+
+# Work repositories under ~/github.com/github find this config in their parent
+# folder. A hook links it only once the clone exists, since a dotfile link to a
+# missing file would stop the dry run.
+[bootstrap.hooks.post-dotfiles]
+description = "Link the Go linter config into ~/github.com/github"
+run = '''
+linter_config=~/github.com/github/go-linter/.golangci.toml
+link=~/github.com/github/.golangci.toml
+if [ -f "$linter_config" ] && [ ! -e "$link" ] && [ ! -L "$link" ]; then ln -s "$linter_config" "$link"; fi
+'''

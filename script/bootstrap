@@ -101,7 +101,10 @@ if [ -z "$ASSUME_YES" ]; then
     exit 0
   fi
 fi
-if ! mise bootstrap --yes; then
+# Remember a config environment, such as MISE_ENV=work, for later runs on this Mac.
+apply_flags=(--yes)
+[ -z "${MISE_ENV:-}" ] || apply_flags+=(--save-env)
+if ! mise bootstrap "${apply_flags[@]}"; then
   note "Some steps didn't finish (see above). Fix them and run this again."
   exit 1
 fi

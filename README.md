@@ -34,6 +34,12 @@ Or do the same by hand:
 
 After installing Homebrew and mise (or updating Homebrew's mise if it's too old for this config), it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. Real files where dotfile links go, such as a `~/.config` folder, are moved to `~/.pre-dotfiles-<time>` right before the dotfiles are linked, and app settings from that `~/.config` that the repo doesn't have are copied back. It's safe to run again at any time.
 
+On a work Mac, run the bootstrap script once with the work environment, which also clones the work repositories in [`config.work.toml`](.config/mise/config.work.toml). mise remembers the environment on that Mac for later runs:
+
+```sh
+MISE_ENV=work ~/.dotfiles/script/bootstrap
+```
+
 ## Day to day
 
 - After installing or removing apps, update the `Brewfile`, then commit it:
