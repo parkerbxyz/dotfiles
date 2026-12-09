@@ -6,11 +6,11 @@
 min_version = "2026.12.5"
 
 [bootstrap.hooks.pre-defaults]
-description = "Check Full Disk Access and Safari's settings folder; quit System Settings"
+description = "Quit System Settings"
 run = '"{{ mise_config_dir }}/hooks/pre-defaults.sh"'
 
 [bootstrap.hooks.post-defaults]
-description = "Restart the Dock and Finder; remind about logging out and iCloud Desktop & Documents"
+description = "Restart the Dock and Finder; say what's left to do (log out, Full Disk Access, Safari, iCloud Desktop & Documents)"
 run = '"{{ mise_config_dir }}/hooks/post-defaults.sh"'
 
 # --- General -----------------------------------------------------------------
