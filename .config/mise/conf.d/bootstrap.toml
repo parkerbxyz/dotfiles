@@ -30,14 +30,13 @@ phase = "pre-packages"
 root = "."
 relative = true
 manifest = "git"
-# Library and .ssh are linked by the entries below
+# .ssh is linked by an entry below
 exclude = [
   "/.gitattributes",
   "/.github",
   "/.gitignore",
   "/.ssh",
   "/LICENSE*",
-  "/Library",
   "/README*",
   "/docs",
   "/script",
@@ -47,12 +46,20 @@ exclude = [
 # One link for all of ~/.config, so files apps create there land in the repo
 [dotfile_groups.home.entries]
 "~/.config" = { mode = "symlink" }
-# The repo's Library/.../Code/User is a link to .config/Code/User; link each
-# file through it
-"~/Library/Application Support/Code/User/settings.json" = { source = "Library/Application Support/Code/User/settings.json" }
-"~/Library/Application Support/Code/User/keybindings.json" = { source = "Library/Application Support/Code/User/keybindings.json" }
+"~/Library/Application Support/Code/User/settings.json" = { source = ".config/Code/User/settings.json" }
+"~/Library/Application Support/Code/User/keybindings.json" = { source = ".config/Code/User/keybindings.json" }
 "~/.ssh/config" = { source = ".ssh/config", relative = false }
 "~/github.com/parkerbxyz/dotfiles" = { source = "~/.dotfiles", mode = "symlink", relative = false }
+
+# script/bootstrap sets the variable, so a ~/.config folder is moved aside only
+# right before the link replaces it
+[bootstrap.hooks.pre-dotfiles]
+description = "Move a ~/.config folder aside"
+run = '''
+if [ -n "$DOTFILES_CONFIG_BACKUP" ] && [ -d ~/.config ] && [ ! -L ~/.config ]; then
+  mv ~/.config "$DOTFILES_CONFIG_BACKUP" && echo "Moved ~/.config to $DOTFILES_CONFIG_BACKUP"
+fi
+'''
 
 # The linter config lives in a work repository that not every Mac has
 [bootstrap.hooks.post-dotfiles]

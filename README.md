@@ -16,11 +16,14 @@ My system and application configuration files.
    ~/.dotfiles/script/bootstrap
    ```
 
-   It turns on Touch ID for `sudo`, installs Homebrew and everything in the [`Brewfile`](Brewfile), links the dotfiles with `stow`, applies macOS settings (with `mise bootstrap`) and the Terminal profile, makes fish the login shell, and checks the firewall and FileVault. It's safe to run again at any time.
+   It installs Homebrew and [mise](https://mise.jdx.dev), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, check FileVault and the screen lock, and check that the GitHub CLI is signed in (see [`.config/mise/conf.d`](.config/mise/conf.d)).
+
+   After installing Homebrew and mise (or updating Homebrew's mise if it's too old for this config), it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. If `~/.config` is a folder, it's moved to `~/.config.pre-dotfiles-<time>` right before the dotfiles are linked. It's safe to run again at any time.
 
 ## Day to day
 
 - After installing or removing apps, run `script/update-brewfile` and commit the `Brewfile`.
+- To check a Mac for drift, run `mise bootstrap status` and `brew bundle check --file ~/.dotfiles/Brewfile`, or `mise bootstrap --dry-run` to preview what a run would change.
 - To catch another Mac up, run `script/bootstrap` again.
 
 See [docs/codespaces.md](docs/codespaces.md) for Codespaces.
