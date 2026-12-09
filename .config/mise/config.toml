@@ -10,10 +10,6 @@ min_version = "2026.12.5"
 [bootstrap.hooks.pre-repos]
 description = "Sign in to GitHub so private repositories can be cloned"
 run = '''
-command -v gh >/dev/null || {
-  echo "The GitHub CLI (gh) isn't installed. On a Mac the Brewfile installs it, so run the setup again." >&2
-  exit 1
-}
 gh auth status --hostname github.com >/dev/null 2>&1 ||
   gh auth login --hostname github.com --git-protocol https --web
 '''

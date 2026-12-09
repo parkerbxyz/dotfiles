@@ -49,7 +49,7 @@ fi
 eval "$("${brew_path}" shellenv)"
 ok "Installed"
 
-step "mise"
+step "mise and the GitHub CLI"
 # From the home folder, mise loads only the config below, not the config of the folder
 # this was started from.
 cd "${HOME}"
@@ -64,6 +64,8 @@ elif ! mise config ls >/dev/null 2>&1 && brew list mise >/dev/null 2>&1; then
   # upgrade it, the preview below shows mise's own error.
   brew upgrade mise || true
 fi
+# The GitHub sign-in step needs gh, even if the Brewfile step before it fails.
+command -v gh >/dev/null || brew install gh
 ok "Installed"
 
 step "mise bootstrap"

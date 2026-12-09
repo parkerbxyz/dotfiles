@@ -14,7 +14,14 @@ repo_config="$(cd -P "$(dirname "$0")/../.." && pwd)"
 # repo lacks first, through whatever ~/.config points to.
 config_in_the_way=""
 if [[ -d "${HOME}/.config" && ! "${HOME}/.config" -ef "${repo_config}" ]]; then
-  rsync -a --ignore-existing "${HOME}/.config/" "${repo_config}"
+  copy_status=0
+  rsync -a --ignore-existing "${HOME}/.config/" "${repo_config}" || copy_status=$?
+  case "${copy_status}" in
+    0) ;;
+    # Some files couldn't be read or vanished; moving ~/.config aside keeps them.
+    23 | 24) echo "Some files in ~/.config couldn't be copied (see above). They're in ${DOTFILES_BACKUP_DIR}/.config." >&2 ;;
+    *) exit "${copy_status}" ;;
+  esac
   config_in_the_way=".config"
 fi
 
