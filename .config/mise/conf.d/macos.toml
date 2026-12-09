@@ -9,7 +9,7 @@ min_version = "2026.12.5"
 description = "Quit System Settings, which can write its own values back over mise's"
 run = 'killall "System Settings" 2>/dev/null || true'
 
-# After the login shell step, so its windows open after the password prompt
+# After the login shell step, so its windows open after the password prompt.
 [bootstrap.hooks.post-user]
 description = "Restart the Dock and Finder; turn off Safari's AutoFill once it can; say what's left to do"
 run = '"{{ mise_config_dir }}/hooks/post-user.sh"'
@@ -28,9 +28,9 @@ exit 1
 AppleInterfaceStyle = "Dark"
 AppleIconAppearanceTheme = "RegularDark"
 AppleShowAllExtensions = true
-# Keyboard navigation: move focus with Tab, including in dialogs
+# Keyboard navigation: move focus with Tab, including in dialogs.
 AppleKeyboardUIMode = 2
-# 50% on the alert volume slider, which is exponential (e^-0.5)
+# 50% on the alert volume slider, which is exponential (e^-0.5).
 "com.apple.sound.beep.volume" = 0.6065306663513184
 
 [bootstrap.settings.macos.defaults."com.apple.WindowManager"]
@@ -67,7 +67,7 @@ value = true
 
 # --- Dock and login items ----------------------------------------------------
 
-# Pinned apps, in order (unlisted apps are unpinned; folders stay)
+# Pinned apps, in order (unlisted apps are unpinned; folders stay).
 [bootstrap.settings.macos.dock]
 apps = [
   "/System/Applications/Apps.app",
@@ -134,4 +134,4 @@ value = "dateAdded"
 [bootstrap.settings.macos.defaults."com.apple.Safari.SandboxBroker"]
 ShowDevelopMenu = true
 
-# AutoFillPasswords needs Full Disk Access, so hooks/post-user.sh sets it
+# AutoFillPasswords needs Full Disk Access, so hooks/post-user.sh sets it.

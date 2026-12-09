@@ -2,7 +2,7 @@
 
 [bootstrap.hooks.pre-packages]
 description = "Install everything in the Brewfile"
-# -P resolves ~/.config to the repo before ".." does
+# -P resolves ~/.config to the repo before ".." does.
 run = '''
 cd -P "{{ mise_config_dir }}/../.."
 brew bundle check >/dev/null 2>&1 ||
@@ -12,7 +12,7 @@ brew bundle check >/dev/null 2>&1 ||
 
 # --- Touch ID for sudo -------------------------------------------------------
 
-# Keeps what's already in sudo_local and adds the Touch ID line if it's missing
+# Keeps what's in sudo_local and adds the Touch ID line if it's missing.
 [bootstrap.files."/etc/pam.d/sudo_local"]
 template = true
 content = '''
@@ -36,7 +36,7 @@ phase = "pre-packages"
 root = "."
 relative = true
 manifest = "git"
-# .ssh is linked by an entry below
+# .ssh is linked by an entry below.
 exclude = [
   "/.gitattributes",
   "/.github",
@@ -49,7 +49,7 @@ exclude = [
   "/terminal",
 ]
 
-# One link for all of ~/.config, so files apps create there land in the repo
+# One link for all of ~/.config, so files apps create there land in the repo.
 [dotfile_groups.home.entries]
 "~/.config" = { mode = "symlink" }
 "~/Library/Application Support/Code/User/settings.json" = { source = ".config/Code/User/settings.json" }
@@ -58,12 +58,12 @@ exclude = [
 "~/github.com/parkerbxyz/dotfiles" = { source = "~/.dotfiles", mode = "symlink", relative = false }
 
 # script/bootstrap sets the variables, so files are moved aside only right
-# before the links replace them
+# before the links replace them.
 [bootstrap.hooks.pre-dotfiles]
 description = "Move files where links go aside"
 run = '''
 [ -n "$DOTFILES_BACKUP_DIR" ] || exit 0
-# Brewfile apps can create a ~/.config folder after the preview made the list
+# Brewfile apps can create a ~/.config folder after the preview made the list.
 { printf '%s\n' "$DOTFILES_IN_THE_WAY"; [ ! -d ~/.config ] || [ -L ~/.config ] || echo .config; } |
   sort -u | while IFS= read -r relative_path; do
     [ -z "$relative_path" ] || {
@@ -71,11 +71,11 @@ run = '''
         mv ~/"$relative_path" "$DOTFILES_BACKUP_DIR/$relative_path"
     }
   done
-# Keep app settings the repo lacks, through the ~/.config link mise makes next
+# Keep app settings the repo lacks, through the ~/.config link mise makes next.
 [ ! -d "$DOTFILES_BACKUP_DIR/.config" ] || rsync -a --ignore-existing "$DOTFILES_BACKUP_DIR/.config/" "{{ mise_config_dir }}/.."
 '''
 
-# The linter config lives in a work repository that not every Mac has
+# The linter config lives in a work repository that not every Mac has.
 [bootstrap.hooks.post-dotfiles]
 description = "Link the Go linter config into ~/github.com/github"
 run = '''
@@ -87,7 +87,7 @@ if [ -f "$linter_config" ] && [ ! -e "$link" ] && [ ! -L "$link" ]; then ln -s "
 # --- Terminal ----------------------------------------------------------------
 
 # The final hook adds the profile, so the window that opens with it comes
-# after the login shell step's password prompt
+# after the login shell step's password prompt.
 [bootstrap.settings.macos.defaults."com.apple.Terminal"]
 "Default Window Settings" = "xyz"
 "Startup Window Settings" = "xyz"

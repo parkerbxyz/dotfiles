@@ -62,7 +62,7 @@ if ! command -v mise >/dev/null; then
   brew install mise
 elif ! mise config ls >/dev/null 2>&1 && brew list mise >/dev/null 2>&1; then
   # An older mise than the config's min_version refuses to load it; if this can't
-  # upgrade it, the preview below shows mise's own error
+  # upgrade it, the preview below shows mise's own error.
   brew upgrade mise || true
 fi
 ok "Installed"
@@ -71,7 +71,7 @@ step "mise bootstrap"
 # mise won't replace real files where its links go, such as a ~/.config folder, so the
 # pre-dotfiles hook in bootstrap.toml moves the ones its dry run lists aside to this path.
 DOTFILES_BACKUP_DIR="$HOME/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
-# Leave out this repo itself, in case it was cloned where one of the links goes
+# Leave out this repo itself, in case it was cloned where one of the links goes.
 DOTFILES_IN_THE_WAY="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p' |
   awk -v repo_path="${DOTFILES#"$HOME"/}/" 'index(repo_path, $0 "/") != 1')" || true
 export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
@@ -81,7 +81,7 @@ preview_flags=(--dry-run)
 if [ -n "$DOTFILES_IN_THE_WAY" ]; then
   note "Applying moves these to $DOTFILES_BACKUP_DIR, then copies back app settings in ~/.config that this repo doesn't have:"
   printf '%s\n' "$DOTFILES_IN_THE_WAY" | sed 's|^|    ~/|'
-  # Until they're moved, previewing the dotfiles would stop at them
+  # Until they're moved, previewing the dotfiles would stop at them.
   preview_flags+=(--skip dotfiles)
 fi
 if ! mise bootstrap "${preview_flags[@]}"; then
@@ -93,7 +93,7 @@ fi
 brewfile_status="$(brew bundle check --verbose --file "$DOTFILES/Brewfile" 2>&1)" || true
 sed '/^Satisfy missing dependencies/d' <<<"$brewfile_status"
 if [ -z "$ASSUME_YES" ]; then
-  # App Store apps install or update only when signed in, which mas can't check
+  # App Store apps install or update only when signed in, which mas can't check.
   grep -q '^→ App ' <<<"$brewfile_status" && note "Sign in to the App Store if you aren't already."
   read -rp "Apply these changes? [y/N] " answer || answer=""
   if [[ ! $answer =~ ^[yY]([eE][sS])?$ ]]; then
