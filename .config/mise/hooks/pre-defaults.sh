@@ -4,7 +4,7 @@
 # then quits System Settings.
 
 # Safari's settings need Full Disk Access
-if ! head -c 1 "/Library/Application Support/com.apple.TCC/TCC.db" >/dev/null 2>&1; then
+if ! head -c 1 "/Library/Application Support/com.apple.TCC/TCC.db" &>/dev/null; then
   # __CFBundleIdentifier: bundle ID of the app running this
   app=$(osascript -e "name of application id \"${__CFBundleIdentifier:-}\"" 2>/dev/null) || app="your terminal app"
   open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
