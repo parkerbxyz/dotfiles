@@ -16,10 +16,11 @@ brew bundle check >/dev/null 2>&1 ||
 [bootstrap.files."/etc/pam.d/sudo_local"]
 template = true
 content = '''
-{%- set cur = exec(command="cat /etc/pam.d/sudo_local 2>/dev/null || true") -%}
-{%- if cur %}{{ cur }}
+{%- set existing_contents = "" -%}
+{%- if target is file %}{% set existing_contents = read_file(path=target) | trim_end %}{% endif -%}
+{%- if existing_contents %}{{ existing_contents }}
 {% endif -%}
-{%- if not exec(command="grep -s '^auth.*pam_tid.so' /etc/pam.d/sudo_local || true") -%}
+{%- if existing_contents is not matching(pat="(?m)^auth.*pam_tid.so") -%}
 auth       sufficient     pam_tid.so
 {% endif -%}
 '''
@@ -68,9 +69,7 @@ run = '''
     [ -z "$f" ] || { mkdir -p "$DOTFILES_BACKUP/$(dirname "$f")" && mv ~/"$f" "$DOTFILES_BACKUP/$f"; }
   done
 # Keep app settings the repo lacks, through the ~/.config link mise makes next
-if [ -d "$DOTFILES_BACKUP/.config" ]; then
-  rsync -a --ignore-existing "$DOTFILES_BACKUP/.config/" "{{ mise_config_dir }}/.."
-fi
+[ ! -d "$DOTFILES_BACKUP/.config" ] || rsync -a --ignore-existing "$DOTFILES_BACKUP/.config/" "{{ mise_config_dir }}/.."
 '''
 
 # The linter config lives in a work repository that not every Mac has
