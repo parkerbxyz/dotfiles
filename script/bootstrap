@@ -70,7 +70,7 @@ fi
 ok "Linked"
 
 step "macOS settings"
-# From ~, mise loads ~/.config/mise as global config, which needs no `mise trust`; from the repo it'd be untrusted project config.
+# From the home folder, mise loads ~/.config/mise as global config, which needs no `mise trust`; from the repo it'd be untrusted project config.
 if mise -C "$HOME" bootstrap --only macos-defaults --yes; then
   ok "Applied"
 else
