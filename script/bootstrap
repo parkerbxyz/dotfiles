@@ -10,10 +10,10 @@ DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 # Codespaces runs this in preference to script/setup, so hand off when not on a Mac.
 [ "$(uname -s)" = "Darwin" ] || exec "$DOTFILES/script/setup"
 
-YES=""
+ASSUME_YES=""
 for arg in "$@"; do
   case "$arg" in
-    -y | --yes) YES=1 ;;
+    -y | --yes) ASSUME_YES=1 ;;
     *)
       echo "Usage: script/bootstrap [--yes]" >&2
       exit 2
@@ -24,7 +24,7 @@ done
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 source "$DOTFILES/script/lib.sh"
 
-if [ -z "$YES" ] && [ ! -t 0 ]; then
+if [ -z "$ASSUME_YES" ] && [ ! -t 0 ]; then
   note "Stopped: run this in a terminal, where it can ask for sudo and confirm."
   exit 1
 fi
@@ -41,13 +41,13 @@ done >/dev/null 2>&1 &
 caffeinate -s -w "$$" &
 
 step "Homebrew"
-BREW="/opt/homebrew/bin/brew"
-[ "$(uname -m)" = "arm64" ] || BREW="/usr/local/bin/brew"
-if [ ! -x "$BREW" ]; then
+brew_path="/opt/homebrew/bin/brew"
+[ "$(uname -m)" = "arm64" ] || brew_path="/usr/local/bin/brew"
+if [ ! -x "$brew_path" ]; then
   # The installer also installs the Xcode Command Line Tools if they're missing.
   NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
-eval "$("$BREW" shellenv)"
+eval "$("$brew_path" shellenv)"
 ok "Installed"
 
 step "mise"
@@ -70,31 +70,31 @@ ok "Installed"
 step "mise bootstrap"
 # mise won't replace real files where its links go, such as a ~/.config folder, so the
 # pre-dotfiles hook in bootstrap.toml moves the ones its dry run lists aside to this path.
-DOTFILES_BACKUP="$HOME/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
+DOTFILES_BACKUP_DIR="$HOME/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
 # Leave out this repo itself, in case it was cloned where one of the links goes
-DOTFILES_CONFLICTS="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p' |
-  awk -v repo="${DOTFILES#"$HOME"/}/" 'index(repo, $0 "/") != 1')" || true
-export DOTFILES_BACKUP DOTFILES_CONFLICTS
+DOTFILES_IN_THE_WAY="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p' |
+  awk -v repo_path="${DOTFILES#"$HOME"/}/" 'index(repo_path, $0 "/") != 1')" || true
+export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
 # mise asks before some parts but not others (the Brewfile hook just runs), and without
 # a terminal it asks nothing, so preview the whole run and ask once here.
-preview=(--dry-run)
-if [ -n "$DOTFILES_CONFLICTS" ]; then
-  note "Applying moves these to $DOTFILES_BACKUP, then copies back app settings in ~/.config that this repo doesn't have:"
-  printf '%s\n' "$DOTFILES_CONFLICTS" | sed 's|^|    ~/|'
+preview_flags=(--dry-run)
+if [ -n "$DOTFILES_IN_THE_WAY" ]; then
+  note "Applying moves these to $DOTFILES_BACKUP_DIR, then copies back app settings in ~/.config that this repo doesn't have:"
+  printf '%s\n' "$DOTFILES_IN_THE_WAY" | sed 's|^|    ~/|'
   # Until they're moved, previewing the dotfiles would stop at them
-  preview+=(--skip dotfiles)
+  preview_flags+=(--skip dotfiles)
 fi
-if ! mise bootstrap "${preview[@]}"; then
+if ! mise bootstrap "${preview_flags[@]}"; then
   note "mise bootstrap can't apply this config (see above). Fix that and run this again."
   exit 1
 fi
 # The preview shows the Brewfile hook only as a command, so list what it would install.
 # Applying runs that install, so leave out brew's advice to run it.
-brewfile_check="$(brew bundle check --verbose --file "$DOTFILES/Brewfile" 2>&1)" || true
-sed '/^Satisfy missing dependencies/d' <<<"$brewfile_check"
-if [ -z "$YES" ]; then
+brewfile_status="$(brew bundle check --verbose --file "$DOTFILES/Brewfile" 2>&1)" || true
+sed '/^Satisfy missing dependencies/d' <<<"$brewfile_status"
+if [ -z "$ASSUME_YES" ]; then
   # App Store apps install or update only when signed in, which mas can't check
-  grep -q '^→ App ' <<<"$brewfile_check" && note "Sign in to the App Store if you aren't already."
+  grep -q '^→ App ' <<<"$brewfile_status" && note "Sign in to the App Store if you aren't already."
   read -rp "Apply these changes? [y/N] " answer || answer=""
   if [[ ! $answer =~ ^[yY]([eE][sS])?$ ]]; then
     note "Stopped. mise bootstrap applied nothing."

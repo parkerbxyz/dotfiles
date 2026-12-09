@@ -11,9 +11,9 @@ main() {
   local dotfiles="$HOME/.dotfiles"
 
   step "Homebrew"
-  local brew=/opt/homebrew/bin/brew
-  [ "$(uname -m)" = "arm64" ] || brew=/usr/local/bin/brew
-  if [ ! -x "$brew" ]; then
+  local brew_path=/opt/homebrew/bin/brew
+  [ "$(uname -m)" = "arm64" ] || brew_path=/usr/local/bin/brew
+  if [ ! -x "$brew_path" ]; then
     # The installer also installs the Xcode Command Line Tools, and git with them, without a
     # dialog. Run non-interactively, it needs sudo already granted, and the download can
     # outlast sudo's timeout, so keep sudo alive until this script exits.
@@ -24,7 +24,7 @@ main() {
     done >/dev/null 2>&1 &
     NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" </dev/null || true
   fi
-  if [ ! -x "$brew" ]; then
+  if [ ! -x "$brew_path" ]; then
     note "Homebrew's installer failed (see above). Run this again once that's fixed."
     exit 1
   fi
