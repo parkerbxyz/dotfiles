@@ -12,12 +12,17 @@ brew bundle check >/dev/null 2>&1 ||
 
 # --- Touch ID for sudo -------------------------------------------------------
 
-# macOS's sudo_local.template with its Touch ID line turned on
+# Keeps what's already in sudo_local and adds the Touch ID line if it's missing
 [bootstrap.files."/etc/pam.d/sudo_local"]
-content = """
-# sudo_local: local config file which survives system update and is included for sudo
+template = true
+content = '''
+{%- set cur = exec(command="cat /etc/pam.d/sudo_local 2>/dev/null || true") -%}
+{%- if cur %}{{ cur }}
+{% endif -%}
+{%- if not exec(command="grep -s '^auth.*pam_tid.so' /etc/pam.d/sudo_local || true") -%}
 auth       sufficient     pam_tid.so
-"""
+{% endif -%}
+'''
 owner = "root"
 group = "wheel"
 mode = "0444"
