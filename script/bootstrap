@@ -68,6 +68,12 @@ fi
 ok "Installed"
 
 step "mise bootstrap"
+# Macs managed by an organization (MDM) are work Macs, which also load config.work.toml.
+# MISE_ENV=work forces work mode on any Mac, and an empty MISE_ENV= turns it off.
+if [ -z "${MISE_ENV+set}" ] && [[ "$(profiles status -type enrollment 2>/dev/null)" == *"MDM enrollment: Yes"* ]]; then
+  export MISE_ENV=work
+  note "This Mac is managed by an organization, so it's set up as a work Mac."
+fi
 # mise won't replace real files where its links go, such as a ~/.config folder, so the
 # pre-dotfiles hook in bootstrap.toml moves the ones its dry run lists aside to this path.
 DOTFILES_BACKUP_DIR="$HOME/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
