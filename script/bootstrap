@@ -75,7 +75,7 @@ if [[ -z "${MISE_ENV+set}" && "$(profiles status -type enrollment 2>/dev/null)" 
   note "This Mac is managed by an organization, so it's set up as a work Mac."
 fi
 # mise won't replace real files where its links go, such as a ~/.config folder, so the
-# pre-dotfiles hook in bootstrap.toml moves the ones its dry run lists aside to this path.
+# pre-dotfiles hook in config.toml moves the ones its dry run lists aside to this path.
 DOTFILES_BACKUP_DIR="${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
 # Leave out this repo itself, in case it was cloned where one of the links goes.
 DOTFILES_IN_THE_WAY="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p' |

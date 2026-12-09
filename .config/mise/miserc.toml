@@ -1,0 +1,2 @@
+# Load config.macos.toml only on macOS.
+auto_env = true

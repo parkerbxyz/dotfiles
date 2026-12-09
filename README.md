@@ -30,7 +30,7 @@ Or do the same by hand:
    ~/.dotfiles/script/bootstrap
    ```
 
-`script/bootstrap` installs Homebrew and [mise](https://mise.jdx.dev), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, check FileVault and the screen lock, and sign in to the GitHub CLI (see [`.config/mise/conf.d`](.config/mise/conf.d)).
+`script/bootstrap` installs Homebrew and [mise](https://mise.jdx.dev), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, check FileVault and the screen lock, and sign in to the GitHub CLI. [`config.toml`](.config/mise/config.toml) has what every machine gets, and [`config.macos.toml`](.config/mise/config.macos.toml) the macOS setup.
 
 After installing Homebrew and mise (or updating Homebrew's mise if it's too old for this config), it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. Real files where dotfile links go, such as a `~/.config` folder, are moved to `~/.pre-dotfiles-<time>` right before the dotfiles are linked, and app settings from that `~/.config` that the repo doesn't have are copied back. It's safe to run again at any time.
 
@@ -54,7 +54,7 @@ MISE_ENV=work ~/.dotfiles/script/bootstrap
   mise dot apply
   ```
 
-  A file that goes anywhere other than the top level of your home directory or its `.config` folder needs an entry under `[dotfile_groups.home.entries]` in [`bootstrap.toml`](.config/mise/conf.d/bootstrap.toml). mise's [dotfiles docs](https://mise.jdx.dev/dotfiles/managed.html) cover the other `mise dot` commands.
+  A file that goes anywhere other than the top level of your home directory or its `.config` folder needs an entry under `[dotfile_groups.home.entries]` in [`config.toml`](.config/mise/config.toml). mise's [dotfiles docs](https://mise.jdx.dev/dotfiles/managed.html) cover the other `mise dot` commands.
 
 - To check a Mac for drift:
 

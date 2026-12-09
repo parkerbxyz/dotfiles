@@ -1,11 +1,64 @@
-# macOS settings for mise bootstrap
-# Apply: mise bootstrap --only macos-defaults,user,final-hook
+# macOS setup for mise bootstrap, loaded only on macOS (see miserc.toml).
+# Apply only the settings: mise bootstrap --only macos-defaults,user,final-hook
 # Preview: the same command with --dry-run
 # Check drift: mise bootstrap status
 # Check Safari AutoFill: mise bootstrap --only final-hook
 # Settings marked host = "current" are per-Mac (ByHost).
 
-min_version = "2026.12.5"
+# --- Packages ----------------------------------------------------------------
+
+[bootstrap.hooks.pre-packages]
+description = "Install everything in the Brewfile"
+# -P resolves ~/.config to the repo before ".." does.
+run = '''
+cd -P "{{ mise_config_dir }}/../.."
+brew bundle check >/dev/null 2>&1 ||
+  brew bundle install ||
+  echo "Some Brewfile items failed (see above). App Store apps need you signed in to the App Store. Sign in, then run the setup again." >&2
+'''
+
+# --- Touch ID for sudo -------------------------------------------------------
+
+# Keeps what's in sudo_local and adds the Touch ID line if it's missing.
+[bootstrap.files."/etc/pam.d/sudo_local"]
+template = true
+content = '''
+{%- set existing_contents = "" -%}
+{%- if target is file %}{% set existing_contents = read_file(path=target) | trim_end %}{% endif -%}
+{%- if existing_contents %}{{ existing_contents }}
+{% endif -%}
+{%- if existing_contents is not matching(pat="(?m)^auth.*pam_tid.so") -%}
+auth       sufficient     pam_tid.so
+{% endif -%}
+'''
+owner = "root"
+group = "wheel"
+mode = "0444"
+phase = "pre-packages"
+
+# --- Terminal ----------------------------------------------------------------
+
+# The final hook adds the profile, so the window that opens with it comes
+# after the login shell step's password prompt.
+[bootstrap.settings.macos.defaults."com.apple.Terminal"]
+"Default Window Settings" = "xyz"
+"Startup Window Settings" = "xyz"
+
+# --- Login shell -------------------------------------------------------------
+
+[bootstrap.user]
+login_shell = "fish"
+
+# --- Firewall ----------------------------------------------------------------
+
+[bootstrap.macos.firewall]
+state = "enabled"
+
+# --- Host checks -------------------------------------------------------------
+
+[bootstrap.settings.macos.expect]
+filevault = true
+screen_lock = true
 
 [bootstrap.hooks.pre-defaults]
 description = "Quit System Settings, which can write its own values back over mise's"
@@ -15,14 +68,6 @@ run = 'killall "System Settings" 2>/dev/null || true'
 [bootstrap.hooks.post-user]
 description = "Restart the Dock and Finder; turn off Safari's AutoFill once it can; say what's left to do"
 run = '"{{ mise_config_dir }}/hooks/post-user.sh"'
-
-[bootstrap.hooks.final]
-description = "Fail the run while Safari AutoFill is still on"
-run = '''
-[ "$(defaults read ~/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari AutoFillPasswords 2>/dev/null)" = 0 ] && exit
-echo "Safari AutoFill is still on. Run the setup again once the steps above are done." >&2
-exit 1
-'''
 
 # --- General -----------------------------------------------------------------
 
@@ -137,3 +182,16 @@ value = "dateAdded"
 ShowDevelopMenu = true
 
 # AutoFillPasswords needs Full Disk Access, so hooks/post-user.sh sets it.
+
+# --- Last step ---------------------------------------------------------------
+
+[bootstrap.hooks.final]
+description = "Add the xyz profile to Terminal; fail the run while Safari AutoFill is still on"
+run = [
+  '"{{ mise_config_dir }}/hooks/terminal.sh"',
+  '''
+[ "$(defaults read ~/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari AutoFillPasswords 2>/dev/null)" = 0 ] && exit
+echo "Safari AutoFill is still on. Run the setup again once the steps above are done." >&2
+exit 1
+''',
+]
