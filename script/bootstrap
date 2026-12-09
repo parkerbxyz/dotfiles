@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Set up this Mac from ~/.dotfiles. Safe to re-run.
-# Usage: script/bootstrap [--yes]   (--yes applies without asking first)
+# Pass --yes to apply without asking first.
 
 set -euo pipefail
 
@@ -29,8 +29,7 @@ if [[ -z "${ASSUME_YES}" && ! -t 0 ]]; then
   exit 1
 fi
 
-# Homebrew's installer, some casks, /etc/pam.d/sudo_local, the firewall and the login shell
-# need sudo, so ask once now and keep it alive until this script exits.
+# Several steps need sudo, so ask once now and keep it alive until this script exits.
 sudo -v
 while kill -0 "$$"; do
   sudo -n true
@@ -69,8 +68,11 @@ ok "Installed"
 
 step "mise bootstrap"
 # A Mac managed by an organization (MDM) is a work Mac, which also loads config.work.toml.
-# MISE_ENV=work forces work mode on any Mac, and an empty MISE_ENV= turns it off.
-if [[ -z "${MISE_ENV+set}" && "$(profiles status -type enrollment 2>/dev/null)" == *"MDM enrollment: Yes"* ]]; then
+# MISE_ENV=work forces work mode on any Mac, and an empty MISE_ENV= turns it off. The
+# choice is saved, and a saved choice skips the check.
+saved_settings="${MISE_CONFIG_DIR}/miserc.local.toml"
+if [[ -z "${MISE_ENV+set}" ]] && ! grep -q '^env *=' "${saved_settings}" 2>/dev/null &&
+  [[ "$(profiles status -type enrollment 2>/dev/null)" == *"MDM enrollment: Yes"* ]]; then
   export MISE_ENV=work
   note "This Mac is managed by an organization, so it's set up as a work Mac."
 fi
@@ -89,7 +91,7 @@ if [[ -n "${DOTFILES_IN_THE_WAY}" ]]; then
   printf '%s\n' "${DOTFILES_IN_THE_WAY}" | sed 's|^|    ~/|'
   # Until they're moved, previewing the dotfiles would stop at them.
   preview_flags+=(--skip dotfiles)
-elif grep -q ' missing$' <<<"$(mise bootstrap repos status 2>/dev/null)"; then
+elif grep -q '"state": "missing"' <<<"$(mise bootstrap repos status --json 2>/dev/null)"; then
   # Links into a repository that isn't cloned yet can't be previewed until it is.
   note "The dotfile links are checked once the repositories they need are cloned."
   preview_flags+=(--skip dotfiles)
@@ -111,9 +113,15 @@ if [[ -z "${ASSUME_YES}" ]]; then
     exit 0
   fi
 fi
-# Remember a config environment, such as MISE_ENV=work, for later runs on this Mac.
+# Remember the choice of config environment, such as MISE_ENV=work, for later runs.
 apply_flags=(--yes)
-[[ -z "${MISE_ENV:-}" ]] || apply_flags+=(--save-env)
+if [[ -n "${MISE_ENV:-}" ]]; then
+  apply_flags+=(--save-env)
+elif [[ -n "${MISE_ENV+set}" ]]; then
+  # mise saves only a named environment, so save the empty choice here.
+  { echo 'env = []'; grep -v '^env *=' "${saved_settings}" 2>/dev/null || true; } >"${saved_settings}.new"
+  mv "${saved_settings}.new" "${saved_settings}"
+fi
 if ! mise bootstrap "${apply_flags[@]}"; then
   note "Some steps didn't finish (see above). Fix them and run this again."
   exit 1

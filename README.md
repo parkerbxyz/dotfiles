@@ -34,7 +34,7 @@ Or do the same by hand:
 
 After installing Homebrew and mise (or updating Homebrew's mise if it's too old for this config), it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. Real files where dotfile links go, such as a `~/.config` folder, are moved to `~/.pre-dotfiles-<time>` right before the dotfiles are linked, and app settings from that `~/.config` that the repo doesn't have are copied back. It's safe to run again at any time.
 
-A Mac managed by an organization (MDM) is set up as a work Mac, which also gets [`config.work.toml`](.config/mise/config.work.toml), and mise remembers that for later runs. To choose for yourself, set `MISE_ENV` when you run the script: `MISE_ENV=work` makes any Mac a work Mac, and an empty `MISE_ENV=` sets up a managed Mac without the work config:
+A Mac managed by an organization (MDM) is set up as a work Mac, which also gets [`config.work.toml`](.config/mise/config.work.toml), and mise remembers that for later runs. To choose for yourself, set `MISE_ENV` when you run the script: `MISE_ENV=work` makes any Mac a work Mac, and an empty `MISE_ENV=` sets up a managed Mac without the work config. Either choice is remembered too:
 
 ```sh
 MISE_ENV=work ~/.dotfiles/script/bootstrap
@@ -54,7 +54,7 @@ MISE_ENV=work ~/.dotfiles/script/bootstrap
   mise dot apply
   ```
 
-  A file that goes anywhere other than the top level of your home directory or its `.config` folder needs an entry under `[dotfile_groups.home.entries]` in [`config.toml`](.config/mise/config.toml). mise's [dotfiles docs](https://mise.jdx.dev/dotfiles/managed.html) cover the other `mise dot` commands.
+  A file is linked at the same path in your home directory. Only one that should go somewhere else, like the VS Code settings, needs an entry under `[dotfile_groups.home.entries]` in [`config.toml`](.config/mise/config.toml). mise's [dotfiles docs](https://mise.jdx.dev/dotfiles/managed.html) cover the other `mise dot` commands.
 
 - To check a Mac for drift:
 

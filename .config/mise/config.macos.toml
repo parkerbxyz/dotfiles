@@ -1,5 +1,6 @@
 # macOS setup for mise bootstrap, loaded only on macOS (see miserc.toml).
-# Apply only the settings: mise bootstrap --only macos-defaults,user,final-hook
+# Apply the settings, login shell and final checks:
+#   mise bootstrap --only macos-defaults,user,final-hook
 # Preview: the same command with --dry-run
 # Check drift: mise bootstrap status
 # Check Safari AutoFill: mise bootstrap --only final-hook
@@ -38,8 +39,7 @@ phase = "pre-packages"
 
 # --- Terminal ----------------------------------------------------------------
 
-# The final hook adds the profile, so the window that opens with it comes
-# after the login shell step's password prompt.
+# The final hook adds the profile, so its window opens after the shell step.
 [bootstrap.settings.macos.defaults."com.apple.Terminal"]
 "Default Window Settings" = "xyz"
 "Startup Window Settings" = "xyz"

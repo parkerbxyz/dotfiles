@@ -5,6 +5,6 @@
 
 if ! defaults read com.apple.Terminal "Window Settings" 2>/dev/null | grep -q '^ *xyz = '; then
   # Opening a .terminal file adds its profile (and opens a window with it).
-  open "$(cd -P "$(dirname "$0")/../../.." && pwd)/terminal/xyz.terminal" || exit 0
+  open "$(cd -P "$(dirname "$0")/../../.." && pwd)/terminal/xyz.terminal"
   sleep 1
 fi

@@ -10,6 +10,10 @@ min_version = "2026.12.5"
 [bootstrap.hooks.pre-repos]
 description = "Sign in to GitHub so private repositories can be cloned"
 run = '''
+command -v gh >/dev/null || {
+  echo "The GitHub CLI (gh) isn't installed. On a Mac the Brewfile installs it, so run the setup again." >&2
+  exit 1
+}
 gh auth status --hostname github.com >/dev/null 2>&1 ||
   gh auth login --hostname github.com --git-protocol https --web
 '''
@@ -45,8 +49,7 @@ exclude = [
 # Optional: also link this repo into your folder layout; delete if unwanted.
 "~/github.com/parkerbxyz/dotfiles" = { source = "~/.dotfiles", mode = "symlink", relative = false }
 
-# script/bootstrap sets the variables, so files are moved aside only right
-# before the links replace them.
+# script/bootstrap passes in what its preview found in the way.
 [bootstrap.hooks.pre-dotfiles]
 description = "Move files where links go aside"
 run = '"{{ mise_config_dir }}/hooks/pre-dotfiles.sh"'
