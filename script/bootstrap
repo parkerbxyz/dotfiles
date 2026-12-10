@@ -73,14 +73,15 @@ step "mise and the GitHub CLI"
 cd "${HOME}"
 # On a new Mac ~/.config isn't linked yet, so load this repo's config as global config.
 export MISE_CONFIG_DIR="${DOTFILES}/.config/mise"
-# The GitHub sign-in step needs gh, even if the Brewfile step before it fails.
-if ! command -v mise >/dev/null || ! command -v gh >/dev/null; then
-  brew install mise gh
+if ! command -v mise >/dev/null; then
+  brew install mise
 elif ! mise config ls >/dev/null 2>&1 && brew list mise >/dev/null 2>&1; then
   # An older mise than the config's min_version refuses to load it; if this can't
   # upgrade it, the preview below shows mise's own error.
   brew upgrade mise || true
 fi
+# The GitHub sign-in step needs gh, even if the Brewfile step before it fails.
+command -v gh >/dev/null || brew install gh
 ok "Installed"
 
 step "mise bootstrap"
@@ -101,8 +102,11 @@ export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
 # a terminal it asks nothing, so preview the whole run and ask once here.
 preview_flags=(--dry-run)
 if [[ -n "${DOTFILES_IN_THE_WAY}" ]]; then
-  note "Applying moves these to ${DOTFILES_BACKUP_DIR}, then copies back app settings in ~/.config that this repo doesn't have:"
+  note "Applying moves these to ${DOTFILES_BACKUP_DIR}:"
   printf '%s\n' "${DOTFILES_IN_THE_WAY}" | sed 's|^|    ~/|'
+  if grep -qx '.config' <<<"${DOTFILES_IN_THE_WAY}"; then
+    note "App settings in ~/.config that this repo doesn't have are copied into it first."
+  fi
   # Until they're moved, previewing the dotfiles would stop at them.
   preview_flags+=(--skip dotfiles)
 elif grep -q '"state": "missing"' <<<"$(mise bootstrap repos status --json 2>/dev/null)"; then

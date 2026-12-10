@@ -31,24 +31,25 @@ main() {
   ok "Installed"
 
   step "Dotfiles"
-  if [[ ! -e "${dotfiles}" ]]; then
+  if [[ -L "${dotfiles}" ]]; then
+    note "Stopped: ${dotfiles} is a link. Move it aside and run this again to clone the repo there."
+    exit 1
+  elif [[ ! -e "${dotfiles}" ]]; then
     git clone https://github.com/parkerbxyz/dotfiles.git "${dotfiles}"
     ok "Cloned to ${dotfiles}"
   else
     local origin_url
     origin_url="$(git -C "${dotfiles}" remote get-url origin 2>/dev/null || true)"
-    if [[ -L "${dotfiles}" ]]; then
-      note "Stopped: ${dotfiles} is a link. Move it aside and run this again to clone the repo there."
-      exit 1
-    fi
     if [[ ! "${origin_url}" =~ github\.com[:/]parkerbxyz/dotfiles(\.git)?/?$ ]]; then
       note "Stopped: ${dotfiles} isn't a clone of parkerbxyz/dotfiles. Move it aside and run this again."
       exit 1
     fi
-    if [[ -z "$(git -C "${dotfiles}" status --porcelain --untracked-files=no)" ]] && git -C "${dotfiles}" pull --ff-only --quiet; then
+    # git won't pull over local changes, so they stay as they are either way. --no-rebase
+    # lets it update around changes it doesn't touch, whatever pull.rebase says.
+    if git -C "${dotfiles}" pull --ff-only --no-rebase --quiet; then
       ok "Updated the clone at ${dotfiles}"
     else
-      note "Using the clone at ${dotfiles} as it is: it has local changes or couldn't be updated."
+      note "Using the clone at ${dotfiles} as it is: it couldn't be updated (see above)."
     fi
   fi
 

@@ -10,7 +10,7 @@ Run this in Terminal:
 curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash
 ```
 
-It installs Homebrew if it's missing (which also installs the Xcode Command Line Tools, so `git` works), then clones this repository to `~/.dotfiles` (or updates the clone already there, unless it has local changes) and runs `script/bootstrap`. To pass options to `script/bootstrap`, end the command with `bash -s --` and the options instead of `bash`:
+It installs Homebrew if it's missing (which also installs the Xcode Command Line Tools, so `git` works), then clones this repository to `~/.dotfiles` (or updates the clone already there, unless that would overwrite local changes) and runs `script/bootstrap`. To pass options to `script/bootstrap`, end the command with `bash -s --` and the options instead of `bash`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash -s -- --yes
@@ -30,9 +30,9 @@ Or do the same by hand:
    ~/.dotfiles/script/bootstrap
    ```
 
-`script/bootstrap` installs Homebrew, [mise](https://mise.jdx.dev) and the GitHub CLI (or updates Homebrew's mise if it's too old for this config), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, check FileVault and the screen lock, and sign in to the GitHub CLI. [`config.toml`](.config/mise/config.toml) has what every machine gets, and [`config.macos.toml`](.config/mise/config.macos.toml) the macOS setup.
+`script/bootstrap` installs Homebrew, [mise](https://mise.jdx.dev) and the GitHub CLI (or updates Homebrew's mise if it's too old for this config), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), sign in to the GitHub CLI, link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, and check FileVault and the screen lock. [`config.toml`](.config/mise/config.toml) has what every machine gets, and [`config.macos.toml`](.config/mise/config.macos.toml) the macOS setup.
 
-First it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. Real files where dotfile links go, such as a `~/.config` folder, are moved to `~/.pre-dotfiles-<time>` right before the dotfiles are linked, and app settings from that `~/.config` that the repo doesn't have are copied back. It's safe to run again at any time.
+After those installs, it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. Right before the dotfiles are linked, app settings in an existing `~/.config` folder that the repo doesn't have are copied into the repo, then real files where dotfile links go, such as that folder, are moved to `~/.pre-dotfiles-<time>`. It's safe to run again at any time.
 
 A Mac managed by an organization (MDM) is set up as a work Mac, which also gets [`config.work.toml`](.config/mise/config.work.toml), and mise remembers that for later runs. To choose for yourself, set `MISE_ENV` when you run the script: `MISE_ENV=work` makes any Mac a work Mac, and `MISE_ENV=personal` sets up a managed Mac without the work config. Either choice is remembered too:
 
