@@ -1,0 +1,51 @@
+# Setup for every machine. config.macos.toml adds the macOS setup, and
+# config.work.toml the work setup (see the README).
+
+min_version = "2026.12.5"
+
+# --- GitHub ------------------------------------------------------------------
+
+# Private repositories need GitHub, and a brand-new Mac isn't signed in yet. gh
+# saves the sign-in in the macOS keychain, where git also looks.
+[bootstrap.hooks.pre-repos]
+description = "Sign in to GitHub so private repositories can be cloned"
+run = '''
+gh auth status --hostname github.com >/dev/null 2>&1 ||
+  gh auth login --hostname github.com --git-protocol https --web
+'''
+
+# --- Dotfiles ----------------------------------------------------------------
+
+# The repository's committed files, linked into ~
+[dotfile_groups.home]
+root = "."
+relative = true
+manifest = "git"
+exclude = [
+  "/.gitattributes",
+  "/.github",
+  "/.gitignore",
+  "/LICENSE*",
+  "/README*",
+  "/docs",
+  "/script",
+  "/terminal",
+]
+
+# One link for all of ~/.config, so files apps create there land in the repo.
+[dotfile_groups.home.entries]
+"~/.config" = { mode = "symlink" }
+# On macOS only: elsewhere VS Code reads ~/.config/Code/User, linked above.
+"vscode-settings" = { source = ".config/Code/User/settings.json", variants = [
+  { os = "macos", target = "~/Library/Application Support/Code/User/settings.json" },
+] }
+"vscode-keybindings" = { source = ".config/Code/User/keybindings.json", variants = [
+  { os = "macos", target = "~/Library/Application Support/Code/User/keybindings.json" },
+] }
+# Optional: also link this repo into your folder layout; delete if unwanted.
+"~/github.com/parkerbxyz/dotfiles" = { source = "~/.dotfiles", mode = "symlink", relative = false }
+
+# script/bootstrap passes in what its preview found in the way.
+[bootstrap.hooks.pre-dotfiles]
+description = "Copy new ~/.config settings into the repo, then move files where links go aside"
+run = '"{{ mise_config_dir }}/hooks/pre-dotfiles.sh" "{{ mise_config_dir }}/.."'

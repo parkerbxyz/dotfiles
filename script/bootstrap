@@ -1,107 +1,154 @@
 #!/usr/bin/env bash
 #
 # Set up this Mac from ~/.dotfiles. Safe to re-run.
+# Pass --yes to apply without asking first.
 
 set -euo pipefail
 
-# Codespaces runs script/bootstrap in preference to script/setup, so hand off when not on a Mac.
-[ "$(uname -s)" = "Darwin" ] || exec "$(dirname "${BASH_SOURCE[0]}")/setup"
-
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
-# shellcheck source-path=SCRIPTDIR source=lib.sh
-source "$DOTFILES/script/lib.sh"
+# Codespaces runs this in preference to script/setup, so hand off when not on a Mac.
+[[ "$(uname -s)" == "Darwin" ]] || exec "${DOTFILES}/script/setup"
 
-# Ask for sudo the first time a step needs it, then keep it alive until this script exits.
-# A run that has nothing to change never asks.
-SUDO_READY=""
-need_sudo() {
-  [ -z "$SUDO_READY" ] || return 0
+ASSUME_YES=""
+for arg in "$@"; do
+  case "${arg}" in
+    -y | --yes) ASSUME_YES=1 ;;
+    *)
+      echo "Usage: script/bootstrap [--yes]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+# shellcheck source-path=SCRIPTDIR source=lib.sh
+source "${DOTFILES}/script/lib.sh"
+
+# mise and the links expect the repo at ~/.dotfiles, and a link there would make the clone
+# it points to look like it's in the way.
+if [[ ! "${DOTFILES}" -ef "${HOME}/.dotfiles" || -L "${HOME}/.dotfiles" ]]; then
+  note "Stopped: clone this repo to ~/.dotfiles (a folder, not a link), then run ~/.dotfiles/script/bootstrap."
+  exit 1
+fi
+
+if [[ -z "${ASSUME_YES}" && ! -t 0 ]]; then
+  note "Stopped: run this in a terminal, where it can ask for sudo and confirm."
+  exit 1
+fi
+
+# Several steps need sudo, so ask once, the first time it's needed, and keep it alive until
+# this script exits.
+sudo_ready=""
+ask_for_sudo() {
+  [[ -z "${sudo_ready}" ]] || return 0
   sudo -v
   while kill -0 "$$"; do
     sudo -n true
     sleep 50
   done >/dev/null 2>&1 &
-  SUDO_READY=1
+  sudo_ready=1
 }
 
 # Don't let the Mac sleep while this runs (on AC power).
 caffeinate -s -w "$$" &
 
-step "Touch ID for sudo"
-if ! grep -qs '^auth.*pam_tid.so' /etc/pam.d/sudo_local; then
-  need_sudo
-  # sudo_local survives macOS updates. Append, so anything already in the file is kept.
-  # The leading newline covers a file that doesn't end with one; PAM ignores blank lines.
-  printf '\nauth       sufficient     pam_tid.so\n' | sudo tee -a /etc/pam.d/sudo_local >/dev/null
-fi
-ok "Enabled"
-
 step "Homebrew"
-BREW="/opt/homebrew/bin/brew"
-[ "$(uname -m)" = "arm64" ] || BREW="/usr/local/bin/brew"
-if [ ! -x "$BREW" ]; then
+brew_path="/opt/homebrew/bin/brew"
+[[ "$(uname -m)" == "arm64" ]] || brew_path="/usr/local/bin/brew"
+if [[ ! -x "${brew_path}" ]]; then
+  ask_for_sudo
   # The installer also installs the Xcode Command Line Tools if they're missing.
-  need_sudo
-  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || true
 fi
-eval "$("$BREW" shellenv)"
-ok "Installed"
-
-step "Brewfile"
-if brew bundle check --file "$DOTFILES/Brewfile" >/dev/null 2>&1; then
-  ok "Everything in the Brewfile is installed"
-else
-  note "App Store apps need you to be signed in to the App Store first"
-  need_sudo
-  # One failed item shouldn't stop the rest of the setup.
-  brew bundle install --file "$DOTFILES/Brewfile" ||
-    note "Some Brewfile items failed to install (listed above)"
-fi
-
-step "Dotfiles"
-# stow links nothing if any file is in the way. The explicit -v keeps the output to one
-# line per link: .stowrc is read from both ~ and the repo once linked, and the two stack.
-# The steps after this rely on the linked config, so stop here if it fails.
-if ! (cd "$DOTFILES" && stow -v --target "$HOME" .); then
-  note "stow couldn't link the dotfiles (see above). Fix that and run this again."
+if [[ ! -x "${brew_path}" ]]; then
+  note "Homebrew's installer failed (see above). Run this again once that's fixed."
   exit 1
 fi
-ok "Linked"
+eval "$("${brew_path}" shellenv)"
+ok "Installed"
 
-step "macOS settings"
-# From the home folder, mise loads only ~/.config/mise, not the config of the folder this was started from.
-if mise -C "$HOME" bootstrap --only macos-defaults,final-hook --yes; then
-  ok "Applied"
+step "mise and the GitHub CLI"
+# From the home folder, mise loads only the config below, not the config of the folder
+# this was started from.
+cd "${HOME}"
+# On a new Mac ~/.config isn't linked yet, so load this repo's config as global config.
+export MISE_CONFIG_DIR="${DOTFILES}/.config/mise"
+if ! command -v mise >/dev/null; then
+  brew install mise
+elif ! mise config ls >/dev/null 2>&1 && brew list mise >/dev/null 2>&1; then
+  # An older mise than the config's min_version refuses to load it; if this can't
+  # upgrade it, the preview below shows mise's own error.
+  brew upgrade mise || true
+fi
+# The GitHub sign-in step needs gh, even if the Brewfile step before it fails.
+command -v gh >/dev/null || brew install gh
+ok "Installed"
+
+step "mise bootstrap"
+# A Mac managed by an organization (MDM) is a work Mac, which also loads config.work.toml.
+# MISE_ENV=work or MISE_ENV=personal chooses for any Mac. The choice is saved, and a saved
+# choice skips the check.
+if [[ -z "${MISE_ENV:-}" ]] && ! grep -q '^env *=' "${MISE_CONFIG_DIR}/miserc.local.toml" 2>/dev/null &&
+  [[ "$(profiles status -type enrollment 2>/dev/null)" == *"MDM enrollment: Yes"* ]]; then
+  export MISE_ENV=work
+  note "This Mac is managed by an organization, so it's set up as a work Mac."
+fi
+# mise won't replace real files where its links go, such as a ~/.config folder, so the
+# pre-dotfiles hook in config.toml moves the ones its dry run lists aside to this path.
+DOTFILES_BACKUP_DIR="${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
+DOTFILES_IN_THE_WAY="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p')" || true
+export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
+# mise asks before some parts but not others (the Brewfile hook just runs), and without
+# a terminal it asks nothing, so preview the whole run and ask once here. A repository
+# with local changes is left as it is, rather than stopping the run.
+preview_flags=(--dry-run --skip-dirty)
+if [[ -n "${DOTFILES_IN_THE_WAY}" ]]; then
+  note "Applying moves these to ${DOTFILES_BACKUP_DIR}:"
+  printf '%s\n' "${DOTFILES_IN_THE_WAY}" | sed 's|^|    ~/|'
+  if grep -qx '.config' <<<"${DOTFILES_IN_THE_WAY}"; then
+    note "App settings in ~/.config that this repo doesn't have are copied into it first."
+  fi
+  # Until they're moved, previewing the dotfiles would stop at them.
+  preview_flags+=(--skip dotfiles)
+elif grep -Eq '"state": *"missing"' <<<"$(mise bootstrap repos status --json 2>/dev/null)"; then
+  # Links into a repository that isn't cloned yet can't be previewed until it is.
+  note "The dotfile links are checked once the repositories they need are cloned."
+  preview_flags+=(--skip dotfiles)
+fi
+# The preview shows the Brewfile hook only as a command, so list what it would install.
+# That check can take half a minute on a first run, so it runs alongside the preview.
+brewfile_status_file="$(mktemp)"
+brew bundle check --verbose --file "${DOTFILES}/Brewfile" >"${brewfile_status_file}" 2>&1 &
+brewfile_check=$!
+trap 'kill "${brewfile_check}" 2>/dev/null || true; rm -f "${brewfile_status_file}"' EXIT
+if ! mise bootstrap "${preview_flags[@]}"; then
+  note "mise bootstrap can't apply this config (see above). Fix that and run this again."
+  exit 1
+fi
+# Tell the Brewfile hook what this check found, so it doesn't check again.
+if wait "${brewfile_check}"; then
+  export BREWFILE_STATUS=satisfied
 else
-  note "Not all applied (see above). Run this again once that's fixed."
+  export BREWFILE_STATUS=missing
 fi
-
-# These print their own headings, using the same helpers.
-for script in terminal shell symlinks; do
-  "$DOTFILES/script/$script"
-done
-
-step "Firewall"
-if ! grep -q enabled <<<"$(/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate)"; then
-  need_sudo
-  sudo /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
+# Applying runs the install, so leave out brew's advice to run it.
+sed '/^Satisfy missing dependencies/d' "${brewfile_status_file}"
+if [[ -z "${ASSUME_YES}" ]]; then
+  # App Store apps install or update only when signed in, which mas can't check.
+  grep -q '^→ App ' "${brewfile_status_file}" && note "Sign in to the App Store if you aren't already."
+  read -rp "Apply these changes? [y/N] " answer || answer=""
+  if [[ ! ${answer} =~ ^[yY]([eE][sS])?$ ]]; then
+    note "Stopped. mise bootstrap applied nothing."
+    exit 0
+  fi
 fi
-ok "On"
-
-step "FileVault"
-if grep -qE "FileVault is (On|Off, but will be enabled)" <<<"$(fdesetup status)"; then
-  ok "On"
-else
-  # Not automatic: it needs a restart and gives you a recovery key to store safely.
-  note "Off. Turn it on in System Settings → Privacy & Security → FileVault."
+ask_for_sudo
+# Remember the choice of config environment, such as MISE_ENV=work, for later runs.
+apply_flags=(--yes --skip-dirty)
+[[ -z "${MISE_ENV:-}" ]] || apply_flags+=(--save-env)
+if ! mise bootstrap "${apply_flags[@]}"; then
+  note "Some steps didn't finish (see above). Fix them and run this again."
+  exit 1
 fi
-
-step "GitHub CLI"
-if gh auth status --hostname github.com >/dev/null 2>&1; then
-  ok "Signed in"
-else
-  note "Not signed in. Run: gh auth login"
-fi
-
+ok "Applied"
 printf '\nDone.\n'

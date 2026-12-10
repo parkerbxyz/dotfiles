@@ -41,7 +41,6 @@ brew "ruff"                    # Extremely fast Python linter, written in Rust
 brew "scorecard"               # Security health metrics for Open Source
 brew "shfmt"                   # Autoformat shell script source code
 brew "starship"                # Cross-shell prompt for astronauts
-brew "stow"                    # Organize software neatly under a single directory tree (e.g. /usr/local)
 brew "tree"                    # Display directories as trees (with optional color/HTML output)
 brew "uv"                      # Extremely fast Python package installer and resolver, written in Rust
 brew "yamllint"                # Linter for YAML files

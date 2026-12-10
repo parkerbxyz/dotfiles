@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+#
+# Set up a new Mac in one line:
+#   curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash
+# Arguments after `bash -s --` go to script/bootstrap, for example `--yes`.
+
+set -euo pipefail
+
+# Everything runs from main, so a download cut short runs nothing.
+main() {
+  local dotfiles="${HOME}/.dotfiles"
+
+  # Run only a clone made here, never whatever is already at ~/.dotfiles, which would run
+  # with sudo granted. -L catches a broken link, which -e misses.
+  if [[ -e "${dotfiles}" || -L "${dotfiles}" ]]; then
+    note "Stopped: ${dotfiles} already exists. To set up from it, run ${dotfiles}/script/bootstrap."
+    exit 1
+  fi
+
+  step "Homebrew"
+  local brew_path=/opt/homebrew/bin/brew
+  [[ "$(uname -m)" == "arm64" ]] || brew_path=/usr/local/bin/brew
+  if [[ ! -x "${brew_path}" ]]; then
+    # The installer also installs the Xcode Command Line Tools, and git with them, without a
+    # dialog. Run non-interactively, it needs sudo already granted, and the download can
+    # outlast sudo's timeout, so keep sudo alive until this script exits.
+    sudo -v
+    while kill -0 "$$"; do
+      sudo -n true
+      sleep 50
+    done >/dev/null 2>&1 &
+    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" </dev/null || true
+  fi
+  if [[ ! -x "${brew_path}" ]]; then
+    note "Homebrew's installer failed (see above). Run this again once that's fixed."
+    exit 1
+  fi
+  ok "Installed"
+
+  step "Dotfiles"
+  git clone https://github.com/parkerbxyz/dotfiles.git "${dotfiles}"
+  ok "Cloned to ${dotfiles}"
+
+  # Under `curl | bash`, this script's input is the download, so give script/bootstrap the
+  # terminal for its y/N question.
+  if { : </dev/tty; } 2>/dev/null; then
+    "${dotfiles}/script/bootstrap" "$@" </dev/tty
+  else
+    "${dotfiles}/script/bootstrap" "$@"
+  fi
+}
+
+# The same output helpers as script/lib.sh, which isn't here until the clone.
+step() { printf '\n\033[1;34m==>\033[0m \033[1m%s\033[0m\n' "$*"; }
+ok() { printf '  \033[32m✓\033[0m %s\n' "$*"; }
+note() { printf '  \033[33m!\033[0m %s\n' "$*"; }
+
+main "$@"
