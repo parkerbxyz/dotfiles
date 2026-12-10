@@ -30,7 +30,7 @@ Or do the same by hand:
    ~/.dotfiles/script/bootstrap
    ```
 
-`script/bootstrap` installs Homebrew, [mise](https://mise.jdx.dev) and the GitHub CLI (or updates Homebrew's mise if it's too old for this config), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), sign in to the GitHub CLI, link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, and check FileVault and the screen lock. [`config.toml`](.config/mise/config.toml) has what every machine gets, and [`config.macos.toml`](.config/mise/config.macos.toml) the macOS setup.
+`script/bootstrap` installs Homebrew, [mise](https://mise.jdx.dev) and the GitHub CLI (or updates Homebrew's mise if it's too old for this config), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install the apps and tools listed in [`config.macos.toml`](.config/mise/config.macos.toml) and the VS Code extensions in the [`Brewfile`](Brewfile), sign in to the GitHub CLI, link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, and check FileVault and the screen lock. [`config.toml`](.config/mise/config.toml) has what every machine gets, and [`config.macos.toml`](.config/mise/config.macos.toml) the macOS setup.
 
 After those installs, it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. Right before the dotfiles are linked, app settings in an existing `~/.config` folder that the repo doesn't have are copied into the repo (if any can't be, it stops there), then real files where dotfile links go, such as that folder, are moved to `~/.pre-dotfiles-<time>`. It's safe to run again at any time.
 
@@ -40,14 +40,14 @@ A Mac managed by an organization (MDM) is set up as a work Mac, which also gets 
 MISE_ENV=work ~/.dotfiles/script/bootstrap
 ```
 
-Dotfile templates that pull secrets from 1Password use [fnox](https://fnox.jdx.dev) (configured in [fnox.toml](fnox.toml)). Bootstrap installs 1Password, the 1Password CLI, and fnox from the Brewfile, then fills in any missing values.
+Dotfile templates that pull secrets from 1Password use [fnox](https://fnox.jdx.dev) (configured in [fnox.toml](fnox.toml)). Bootstrap installs 1Password, the 1Password CLI, and fnox with the other packages, then fills in any missing values.
 
 ## Day to day
 
-- After installing or removing apps, update the `Brewfile`, then commit it:
+- After installing or removing apps, update the package list in `config.macos.toml` and the `Brewfile`, then commit them:
 
   ```sh
-  ~/.dotfiles/script/update-brewfile
+  ~/.dotfiles/script/update-packages
   ```
 
 - To add a dotfile, put it in the repo and `git add` it (only files Git tracks are linked), then link it:

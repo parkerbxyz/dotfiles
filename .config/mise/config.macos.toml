@@ -20,15 +20,17 @@ gh auth status --hostname github.com >/dev/null 2>&1 ||
 
 # --- Secrets -----------------------------------------------------------------
 
-# Runs after Brewfile installs 1Password, op, and fnox, and before dotfiles needs them.
+# Runs after the packages step installs 1Password, op, and fnox, and before dotfiles needs them.
 [bootstrap.hooks.post-repos]
 description = "Fill secret-backed dotfiles from 1Password via fnox"
 run = '"{{ mise_config_dir }}/hooks/post-repos.sh" "{{ mise_config_dir }}/../../fnox.toml"'
 
 # --- Packages ----------------------------------------------------------------
 
-[bootstrap.hooks.pre-packages]
-description = "Install everything in the Brewfile"
+# VS Code extensions stay in the Brewfile, installed once the packages below
+# have installed VS Code.
+[bootstrap.hooks.post-packages]
+description = "Install the VS Code extensions in the Brewfile"
 # -P resolves ~/.config to the repo before ".." does. script/bootstrap sets
 # BREWFILE_STATUS from its own check; without it, the hook checks.
 run = '''
@@ -37,8 +39,124 @@ if [ -z "${BREWFILE_STATUS:-}" ]; then
   brew bundle check >/dev/null 2>&1 && BREWFILE_STATUS=satisfied
 fi
 [ "${BREWFILE_STATUS:-}" = satisfied ] || brew bundle install ||
-  echo "Some Brewfile items failed (see above). App Store apps need you signed in to the App Store. Sign in, then run the setup again." >&2
+  echo "Some VS Code extensions failed (see above). Run the setup again once that's fixed." >&2
 '''
+
+# BEGIN packages written by script/update-packages
+# Rerunning it keeps each entry's value, such as a pin or os/env options, and
+# entries for other managers. Keep each entry on one line.
+
+# Hand casks mise installs to Homebrew, so brew upgrade and brew bundle dump see them.
+[bootstrap.brew]
+homebrew_metadata = true
+
+[bootstrap.packages]
+# Formulae
+"brew:shellcheck" = "latest"                 # Static analysis and lint tool, for (ba)sh scripts
+"brew:actionlint" = "latest"                 # Static checker for GitHub Actions workflow files
+"brew:adr-tools" = "latest"                  # CLI tool for working with Architecture Decision Records
+"brew:apm" = "latest"                        # Dependency manager for AI agent configuration
+"brew:archey4" = "latest"                    # Simple system information tool written in Python
+"brew:bash" = "latest"                       # Bourne-Again SHell, a UNIX command interpreter
+"brew:bun" = "latest"                        # Incredibly fast JavaScript runtime, bundler, test runner, and package manager
+"brew:cookcli" = "latest"                    # CLI-tool for cooking recipes formated using Cooklang
+"brew:cowsay" = "latest"                     # Apjanke's fork of the classic cowsay project
+"brew:node" = "latest"                       # Open-source, cross-platform JavaScript runtime environment
+"brew:cspell" = "latest"                     # Spell checker for code
+"brew:curl" = "latest"                       # Get a file from an HTTP, HTTPS or FTP server
+"brew:fastfetch" = "latest"                  # Like neofetch, but much faster because written mostly in C
+"brew:fish" = "latest"                       # User-friendly command-line shell for UNIX-like operating systems
+"brew:fnox" = "latest"                       # Fort Knox for your secrets - flexible secret management tool
+"brew:fortune" = "latest"                    # Infamous electronic fortune-cookie generator
+"brew:fzf" = "latest"                        # Command-line fuzzy finder written in Go
+"brew:gh" = "latest"                         # GitHub command-line tool
+"brew:git" = "latest"                        # Distributed revision control system
+"brew:git-filter-repo" = "latest"            # Quickly rewrite git repository history
+"brew:git-lfs" = "latest"                    # Git extension for versioning large files
+"brew:git-sizer" = "latest"                  # Compute various size metrics for a Git repository
+"brew:gnu-sed" = "latest"                    # GNU implementation of the famous stream editor
+"brew:go" = "latest"                         # Open source programming language to build simple/reliable/efficient software
+"brew:golangci-lint" = "latest"              # Fast linters runner for Go
+"brew:grex" = "latest"                       # Command-line tool for generating regular expressions
+"brew:hadolint" = "latest"                   # Smarter Dockerfile linter to validate best practices
+"brew:homeassistant-cli" = "latest"          # Command-line utility for Home Assistant
+"brew:httpie" = "latest"                     # User-friendly cURL replacement (command-line HTTP client)
+"brew:jq" = "latest"                         # Lightweight and flexible command-line JSON processor
+"brew:just" = "latest"                       # Handy way to save and run project-specific commands
+"brew:llm" = "latest"                        # Access large language models from the command-line
+"brew:lychee" = "latest"                     # Fast, async, resource-friendly link checker
+"brew:markdownlint-cli2" = "latest"          # Fast, flexible, config-based cli for linting Markdown/CommonMark files
+"brew:mas" = "latest"                        # Mac App Store command-line interface
+"brew:mise" = "latest"                       # Polyglot runtime manager (asdf rust clone)
+"brew:nyancat" = "latest"                    # Renders an animated, color, ANSI-text loop of the Poptart Cat
+"brew:onefetch" = "latest"                   # Command-line Git information tool
+"brew:opentofu" = "latest"                   # Drop-in replacement for Terraform. Infrastructure as Code Tool
+"brew:ruff" = "latest"                       # Extremely fast Python linter, written in Rust
+"brew:scorecard" = "latest"                  # Security health metrics for Open Source
+"brew:shfmt" = "latest"                      # Autoformat shell script source code
+"brew:starship" = "latest"                   # Cross-shell prompt for astronauts
+"brew:tree" = "latest"                       # Display directories as trees (with optional color/HTML output)
+"brew:uv" = "latest"                         # Extremely fast Python package installer and resolver, written in Rust
+"brew:yamllint" = "latest"                   # Linter for YAML files
+"brew:yt-dlp" = "latest"                     # Feature-rich command-line audio/video downloader
+"brew:zoxide" = "latest"                     # Shell extension to navigate your filesystem faster
+"brew:zsh-autosuggestions" = "latest"        # Fish-like fast/unobtrusive autosuggestions for zsh
+"brew:zsh-syntax-highlighting" = "latest"    # Fish shell like syntax highlighting for zsh
+
+# Casks
+"brew-cask:1password" = "latest"             # Password manager that keeps all passwords secure behind one password
+"brew-cask:1password-cli" = "latest"         # Command-line interface for 1Password
+"brew-cask:arc" = "latest"                   # Chromium based browser
+"brew-cask:azure-cli" = "latest"             # Microsoft Azure CLI 2.0
+"brew-cask:chatgpt" = "latest"               # OpenAI's official ChatGPT desktop app
+"brew-cask:claude-code" = "latest"           # Terminal-based AI coding assistant
+"brew-cask:cleanshot" = "latest"             # Screen capturing tool
+"brew-cask:codex" = "latest"                 # OpenAI's coding agent that runs in your terminal
+"brew-cask:codex-app" = "latest"             # OpenAI's Codex desktop app for managing coding agents
+"brew-cask:copilot-cli" = "latest"           # Brings the power of Copilot coding agent directly to your terminal
+"brew-cask:cryptomator" = "latest"           # Multi-platform client-side cloud file encryption tool
+"brew-cask:discord" = "latest"               # Voice and text chat software
+"brew-cask:elgato-control-center" = "latest" # Control your Elgato key lights
+"brew-cask:finicky" = "latest"               # Utility for customizing which browser to start
+"brew-cask:font-monaspace" = "latest"        # Five monospaced coding families with matching character widths
+"brew-cask:ghostty" = "latest"               # Terminal emulator that uses platform-native UI and GPU acceleration
+"brew-cask:github" = "latest"                # Desktop client for GitHub repositories
+"brew-cask:handy" = "latest"                 # Speech to text application
+"brew-cask:harper-desktop" = "latest"        # Grammar checker for developers
+"brew-cask:imageoptim" = "latest"            # Tool to optimise images to a smaller size
+"brew-cask:lookaway" = "latest"              # Break time reminder app
+"brew-cask:microsoft-teams" = "latest"       # Meet, chat, call, and collaborate in just one place
+"brew-cask:numi" = "latest"                  # Calculator and converter application
+"brew-cask:pdf-expert" = "latest"            # PDF reader, editor and annotator
+"brew-cask:raycast" = "latest"               # Control your tools with a few keystrokes
+"brew-cask:scansnap-home" = "latest"         # ScanSnap Scanner software
+"brew-cask:signal" = "latest"                # Instant messaging application focusing on security
+"brew-cask:slack" = "latest"                 # Team communication and collaboration software
+"brew-cask:t3-code" = "latest"               # Minimal GUI for AI code agents
+"brew-cask:timemachineeditor" = "latest"     # Utility to change the default backup interval of Time Machine
+"brew-cask:utm" = "latest"                   # Virtual machines UI using QEMU
+"brew-cask:visual-studio-code" = "latest"    # Open-source code editor
+"brew-cask:vorssaint" = "latest"             # Menu bar toolkit with keep-awake, system monitor and volume mixer
+"brew-cask:yubico-authenticator" = "latest"  # Full-featured companion app to the YubiKey
+"brew-cask:zen" = "latest"                   # Gecko based web browser
+"brew-cask:zoom" = "latest"                  # Video communication and virtual meeting platform
+"brew-cask:claude" = "latest"                # Anthropic's official Claude AI desktop app
+
+# Mac App Store
+"mas:1569813296" = "latest"                  # 1Password for Safari
+"mas:1091189122" = "latest"                  # Bear
+"mas:1435957248" = "latest"                  # Drafts
+"mas:1358823008" = "latest"                  # Flighty
+"mas:1099568401" = "latest"                  # Home Assistant
+"mas:1439431081" = "latest"                  # Intermission
+"mas:1508732804" = "latest"                  # Soulver
+"mas:6471380298" = "latest"                  # StopTheMadness Pro
+"mas:899247664" = "latest"                   # TestFlight
+"mas:6745342698" = "latest"                  # uBlock Origin Lite
+"mas:1662217862" = "latest"                  # Wipr
+"mas:1451685025" = "latest"                  # WireGuard
+
+# END packages written by script/update-packages
 
 # --- Touch ID for sudo -------------------------------------------------------
 

@@ -11,7 +11,7 @@ set -euo pipefail
 
 repo_config="$1"
 
-# mise replaces a ~/.config link to another folder without asking, and Brewfile apps can
+# mise replaces a ~/.config link to another folder without asking, and installed apps can
 # create a ~/.config folder after the preview, so check it here. Copy app settings the
 # repo lacks first, through whatever ~/.config points to. cp -n never replaces anything the
 # repo has. It exits 1 when it skips something but says nothing, and it notes sockets as

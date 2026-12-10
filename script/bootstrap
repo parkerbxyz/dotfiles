@@ -84,7 +84,7 @@ elif ! mise config ls >/dev/null 2>&1 && brew list mise >/dev/null 2>&1; then
   # upgrade it, the preview below shows mise's own error.
   brew upgrade mise || true
 fi
-# The GitHub sign-in step needs gh, even if the Brewfile step before it fails.
+# The GitHub sign-in step needs gh, even if the packages step before it fails.
 command -v gh >/dev/null || brew install gh
 ok "Installed"
 
@@ -126,7 +126,8 @@ if [[ "${gh_list_status}" -eq 4 ]]; then
   note "The GitHub CLI extensions are checked once you're signed in to GitHub."
   preview_flags+=(--skip packages)
 fi
-# The preview shows the Brewfile hook only as a command, so list what it would install.
+# The preview shows the Brewfile hook only as a command, so list the VS Code extensions it
+# would install.
 # That check can take half a minute on a first run, so it runs alongside the preview.
 brewfile_status_file="$(mktemp)"
 brew bundle check --verbose --file "${DOTFILES}/Brewfile" >"${brewfile_status_file}" 2>&1 &
@@ -146,7 +147,8 @@ fi
 sed '/^Satisfy missing dependencies/d' "${brewfile_status_file}"
 if [[ -z "${ASSUME_YES}" ]]; then
   # App Store apps install or update only when signed in, which mas can't check.
-  grep -q '^→ App ' "${brewfile_status_file}" && note "Sign in to the App Store if you aren't already."
+  mise bootstrap packages status 2>/dev/null | grep -Eq '^mas +.*(missing|skipped)' &&
+    note "Sign in to the App Store if you aren't already."
   read -rp "Apply these changes? [y/N] " answer || answer=""
   if [[ ! ${answer} =~ ^[yY]([eE][sS])?$ ]]; then
     note "Stopped. mise bootstrap applied nothing."
