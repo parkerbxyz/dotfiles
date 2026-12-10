@@ -22,7 +22,7 @@ if [[ -d "${HOME}/.config" && ! "${HOME}/.config" -ef "${repo_config}" ]]; then
   copy_errors="$(cp -Rn "${HOME}/.config/." "${repo_config}/" 2>&1 | grep -v ' (not copied)\.$')" || true
   if [[ -n "${copy_errors}" ]]; then
     echo "${copy_errors}" >&2
-    echo "Stopped before moving anything: some of ~/.config couldn't be copied into the repo (see above). Fix that and run script/bootstrap again." >&2
+    echo "Stopped before moving anything: some of ~/.config couldn't be copied into the repo (see above). A file named there may be left partly copied in the repo's .config: delete it, fix the cause, and run script/bootstrap again." >&2
     exit 1
   fi
   config_in_the_way=".config"
