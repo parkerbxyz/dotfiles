@@ -7,6 +7,17 @@
 #   mise bootstrap --only final-hook
 # Settings marked host = "current" are per-Mac (ByHost).
 
+# --- GitHub ------------------------------------------------------------------
+
+# Private repositories need GitHub, and a brand-new Mac isn't signed in yet. gh
+# saves the sign-in in the macOS keychain, where git also looks.
+[bootstrap.hooks.pre-repos]
+description = "Sign in to GitHub so private repositories can be cloned"
+run = '''
+gh auth status --hostname github.com >/dev/null 2>&1 ||
+  gh auth login --hostname github.com --git-protocol https --web
+'''
+
 # --- Packages ----------------------------------------------------------------
 
 [bootstrap.hooks.pre-packages]

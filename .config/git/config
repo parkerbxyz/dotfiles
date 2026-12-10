@@ -1,0 +1,9 @@
+# Commit signing with 1Password. Codespaces sign commits themselves, so they don't link this.
+[user]
+	signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILYVijVFVGBkUOHuqKGFE8OHJ5gXRguwMMX8KJ6SokR4
+[gpg]
+	format = ssh
+[gpg "ssh"]
+	program = /Applications/1Password.app/Contents/MacOS/op-ssh-sign
+[commit]
+	gpgSign = true

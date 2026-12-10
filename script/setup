@@ -1,60 +1,39 @@
 #!/usr/bin/env bash
 #
-# Install all dotfiles into the home directory
+# Set up a codespace from ~/.dotfiles with mise. Codespaces reaches this through
+# script/bootstrap. Safe to re-run.
 
-# If $0 exists and is a symbolic link
-if [ -L "$0" ]; then
-  SCRIPT_SETUP="$(readlink "$0")"
+set -euo pipefail
+
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+
+# shellcheck source-path=SCRIPTDIR source=lib.sh
+source "${DOTFILES}/script/lib.sh"
+
+# Codespaces clones the repo elsewhere; the mise config links from ~/.dotfiles.
+[[ "${DOTFILES}" == "${HOME}/.dotfiles" ]] || ln -sfn "${DOTFILES}" "${HOME}/.dotfiles"
+
+step "mise"
+# Somewhere on every shell's PATH, since their startup files run `mise activate`.
+if command -v mise >/dev/null; then
+  ok "Already installed"
 else
-  SCRIPT_SETUP="$0"
+  curl -fsSL https://mise.run | sudo MISE_INSTALL_PATH=/usr/local/bin/mise sh
 fi
 
-# Change the working directory to the parent directory of this script
-cd "$(dirname "${SCRIPT_SETUP}")/.." || exit
+step "mise bootstrap"
+# ~/.config/mise is linked during the run, so read the repo's config directly.
+export MISE_CONFIG_DIR="${DOTFILES}/.config/mise" MISE_ENV=codespaces
 
-# Set $DOTFILESDIR to the "physical" path of the working directory
-DOTFILESDIR=$(pwd -P)
+# mise won't link over real files, so move any the image left there aside.
+backup_dir="${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
+in_the_way="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p')" || true
+while IFS= read -r relative_path; do
+  [[ -n "${relative_path}" ]] || continue
+  mkdir -p "${backup_dir}/$(dirname "${relative_path}")"
+  mv "${HOME}/${relative_path}" "${backup_dir}/${relative_path}"
+  note "Moved ~/${relative_path} to ${backup_dir}"
+done <<<"${in_the_way}"
 
-# Include filenames beginning with a ‘.’ in the results of filename expansion
-shopt -s dotglob
-
-# Iterate over dotfiles in the working directory
-for DOTFILE in *; do
-  # Set linked dotfile path
-  HOMEFILE="${HOME}/${DOTFILE}"
-  # Append ‘/’ to the name of directories
-  [[ -d "${DOTFILE}" ]] && DOTFILE+="/"
-  # Set absolute dotfile path
-  DIRFILE="${DOTFILESDIR}/${DOTFILE}"
-
-  # Skip script/, terminal/, .git/, .gitignore, LICENSE, and any .txt or .md files
-  if [[ "${DOTFILE}" =~ ^(\.dotfiles\/|script\/|terminal\/|\.git\/|\.gitignore|LICENSE|.*\.(txt|md))$ ]]; then
-    continue
-  fi
-
-  # If $HOMEFILE is a symbolic link and $DOTFILE is not a directory
-  if [[ -L "${HOMEFILE}" ]] && ! [[ -d "${DOTFILE}" ]]; then
-    # Create symbolic link to file
-    ln -sfv "${DIRFILE}" "${HOMEFILE}"
-  else
-    # Remove $HOMEFILE
-    rm -rv "${HOMEFILE}" 2>/dev/null
-    # Create symbolic link to directory
-    ln -sv "${DIRFILE}" "${HOMEFILE}"
-  fi
-done
-
-# Setup ~/.dotfiles symlink if missing
-HOMEDOTFILES="${HOME}/.dotfiles"
-if [ "${DOTFILESDIR}" != "${HOMEDOTFILES}" ]; then
-  ln -sfv "${DOTFILESDIR}" "${HOMEDOTFILES}"
-fi
-
-# If running in Codespaces
-if [ -n "${CODESPACES}" ]; then
-  # If the codespaces-post-start script isn't already configured to be run
-  if ! grep -q "script/codespaces-post-start" /workspaces/**/.devcontainer/post-attach-command.sh; then
-    # Run the codespaces-post-start script now
-    script/codespaces-post-start
-  fi
-fi
+# --save-env keeps the codespaces environment for later mise commands.
+mise bootstrap --yes --save-env
