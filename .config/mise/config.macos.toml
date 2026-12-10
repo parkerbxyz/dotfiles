@@ -63,11 +63,7 @@ screen_lock = true
 
 [bootstrap.hooks.pre-defaults]
 description = "Quit System Settings, which can write its own values back over mise's"
-# post-user.sh restarts the Dock and Finder only if these change.
-run = [
-  'killall "System Settings" 2>/dev/null || true',
-  'for domain in com.apple.dock com.apple.finder; do defaults export "${domain}" - 2>/dev/null | shasum >"${TMPDIR:-/tmp}/${domain}.before"; done',
-]
+run = 'killall "System Settings" 2>/dev/null || true'
 
 # After the login shell step, so its windows open after the password prompt.
 [bootstrap.hooks.post-user]
