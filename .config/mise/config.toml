@@ -47,5 +47,5 @@ exclude = [
 
 # script/bootstrap passes in what its preview found in the way.
 [bootstrap.hooks.pre-dotfiles]
-description = "Move files where links go aside"
+description = "Copy new ~/.config settings into the repo, then move files where links go aside"
 run = '"{{ mise_config_dir }}/hooks/pre-dotfiles.sh" "{{ mise_config_dir }}/.."'
