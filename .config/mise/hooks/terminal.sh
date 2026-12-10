@@ -6,8 +6,11 @@
 
 if ! defaults read com.apple.Terminal "Window Settings" 2>/dev/null | grep -q '^ *xyz = '; then
   # Opening a .terminal file adds its profile (and opens a window with it).
-  open "$1"
-  sleep 1
-  defaults write com.apple.Terminal "Default Window Settings" -string xyz
-  defaults write com.apple.Terminal "Startup Window Settings" -string xyz || true
+  if open "$1"; then
+    sleep 1
+    defaults write com.apple.Terminal "Default Window Settings" -string xyz
+    defaults write com.apple.Terminal "Startup Window Settings" -string xyz || true
+  else
+    echo "Couldn't add the xyz profile to Terminal. Open $1 yourself, then run the setup again." >&2
+  fi
 fi
