@@ -9,7 +9,9 @@ if ! defaults read com.apple.Terminal "Window Settings" 2>/dev/null | grep -q '^
   if open "$1"; then
     sleep 1
     defaults write com.apple.Terminal "Default Window Settings" -string xyz
-    defaults write com.apple.Terminal "Startup Window Settings" -string xyz || true
+    if ! defaults write com.apple.Terminal "Startup Window Settings" -string xyz; then
+      echo "Couldn't make xyz the profile Terminal opens at startup. Choose it in Terminal > Settings > General." >&2
+    fi
   else
     echo "Couldn't add the xyz profile to Terminal. Open $1 yourself, then run the setup again." >&2
   fi
