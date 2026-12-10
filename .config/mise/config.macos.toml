@@ -3,7 +3,8 @@
 #   mise bootstrap --only macos-defaults,user,final-hook
 # Preview: the same command with --dry-run
 # Check drift: mise bootstrap status
-# Check Safari AutoFill: mise bootstrap --only final-hook
+# Check Safari AutoFill, and add the Terminal profile if it's missing:
+#   mise bootstrap --only final-hook
 # Settings marked host = "current" are per-Mac (ByHost).
 
 # --- Packages ----------------------------------------------------------------
@@ -11,11 +12,13 @@
 [bootstrap.hooks.pre-packages]
 description = "Install everything in the Brewfile"
 # -P resolves ~/.config to the repo before ".." does. script/bootstrap sets
-# BREWFILE_SATISFIED when its preview found nothing to install.
+# BREWFILE_STATUS from its own check; without it, the hook checks.
 run = '''
 cd -P "{{ mise_config_dir }}/../.."
-[ -n "${BREWFILE_SATISFIED:-}" ] || brew bundle check >/dev/null 2>&1 ||
-  brew bundle install ||
+if [ -z "${BREWFILE_STATUS:-}" ]; then
+  brew bundle check >/dev/null 2>&1 && BREWFILE_STATUS=satisfied
+fi
+[ "${BREWFILE_STATUS:-}" = satisfied ] || brew bundle install ||
   echo "Some Brewfile items failed (see above). App Store apps need you signed in to the App Store. Sign in, then run the setup again." >&2
 '''
 
@@ -60,6 +63,8 @@ state = "enabled"
 [bootstrap.settings.macos.expect]
 filevault = true
 screen_lock = true
+
+# --- Hooks around the settings -----------------------------------------------
 
 [bootstrap.hooks.pre-defaults]
 description = "Quit System Settings, which can write its own values back over mise's"

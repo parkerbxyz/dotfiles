@@ -99,8 +99,9 @@ DOTFILES_BACKUP_DIR="${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
 DOTFILES_IN_THE_WAY="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p')" || true
 export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
 # mise asks before some parts but not others (the Brewfile hook just runs), and without
-# a terminal it asks nothing, so preview the whole run and ask once here.
-preview_flags=(--dry-run)
+# a terminal it asks nothing, so preview the whole run and ask once here. A repository
+# with local changes is left as it is, rather than stopping the run.
+preview_flags=(--dry-run --skip-dirty)
 if [[ -n "${DOTFILES_IN_THE_WAY}" ]]; then
   note "Applying moves these to ${DOTFILES_BACKUP_DIR}:"
   printf '%s\n' "${DOTFILES_IN_THE_WAY}" | sed 's|^|    ~/|'
@@ -109,7 +110,7 @@ if [[ -n "${DOTFILES_IN_THE_WAY}" ]]; then
   fi
   # Until they're moved, previewing the dotfiles would stop at them.
   preview_flags+=(--skip dotfiles)
-elif grep -q '"state": "missing"' <<<"$(mise bootstrap repos status --json 2>/dev/null)"; then
+elif grep -Eq '"state": *"missing"' <<<"$(mise bootstrap repos status --json 2>/dev/null)"; then
   # Links into a repository that isn't cloned yet can't be previewed until it is.
   note "The dotfile links are checked once the repositories they need are cloned."
   preview_flags+=(--skip dotfiles)
@@ -124,8 +125,12 @@ if ! mise bootstrap "${preview_flags[@]}"; then
   note "mise bootstrap can't apply this config (see above). Fix that and run this again."
   exit 1
 fi
-# The Brewfile hook skips its own check when this one found nothing to install.
-wait "${brewfile_check}" && export BREWFILE_SATISFIED=1
+# Tell the Brewfile hook what this check found, so it doesn't check again.
+if wait "${brewfile_check}"; then
+  export BREWFILE_STATUS=satisfied
+else
+  export BREWFILE_STATUS=missing
+fi
 # Applying runs the install, so leave out brew's advice to run it.
 sed '/^Satisfy missing dependencies/d' "${brewfile_status_file}"
 if [[ -z "${ASSUME_YES}" ]]; then
@@ -139,7 +144,7 @@ if [[ -z "${ASSUME_YES}" ]]; then
 fi
 ask_for_sudo
 # Remember the choice of config environment, such as MISE_ENV=work, for later runs.
-apply_flags=(--yes)
+apply_flags=(--yes --skip-dirty)
 [[ -z "${MISE_ENV:-}" ]] || apply_flags+=(--save-env)
 if ! mise bootstrap "${apply_flags[@]}"; then
   note "Some steps didn't finish (see above). Fix them and run this again."
