@@ -13,11 +13,15 @@ repo_config="$1"
 # mise replaces a ~/.config link to another folder without asking, and Brewfile apps can
 # create a ~/.config folder after the preview, so check it here. Copy app settings the
 # repo lacks first, through whatever ~/.config points to. cp -n never replaces anything the
-# repo has, and exits 1 when it skips something.
+# repo has. It exits 1 when it skips something but says nothing, so a message means a copy
+# failed: stop then, before anything moves.
 config_in_the_way=""
 if [[ -d "${HOME}/.config" && ! "${HOME}/.config" -ef "${repo_config}" ]]; then
-  if ! cp -Rn "${HOME}/.config/." "${repo_config}/"; then
-    echo "Kept the repo's version of what it already has from ~/.config. All of ~/.config is in ${DOTFILES_BACKUP_DIR}/.config." >&2
+  copy_errors="$(cp -Rn "${HOME}/.config/." "${repo_config}/" 2>&1)" || true
+  if [[ -n "${copy_errors}" ]]; then
+    echo "${copy_errors}" >&2
+    echo "Stopped before moving anything: some of ~/.config couldn't be copied into the repo (see above). Fix that and run script/bootstrap again." >&2
+    exit 1
   fi
   config_in_the_way=".config"
 fi
