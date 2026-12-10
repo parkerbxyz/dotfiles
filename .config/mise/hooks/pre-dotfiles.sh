@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 #
 # mise bootstrap pre-dotfiles hook: moves files where links go aside, to the folder
-# script/bootstrap names, right before mise links the dotfiles.
+# script/bootstrap names, right before mise links the dotfiles. Takes the repo's .config
+# folder.
 
 set -euo pipefail
 
 [[ -n "${DOTFILES_BACKUP_DIR:-}" ]] || exit 0
 
-repo_config="$(cd -P "$(dirname "$0")/../.." && pwd)"
+repo_config="$1"
 
 # mise replaces a ~/.config link to another folder without asking, and Brewfile apps can
 # create a ~/.config folder after the preview, so check it here. Copy app settings the
