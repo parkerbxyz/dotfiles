@@ -10,10 +10,11 @@
 
 [bootstrap.hooks.pre-packages]
 description = "Install everything in the Brewfile"
-# -P resolves ~/.config to the repo before ".." does.
+# -P resolves ~/.config to the repo before ".." does. script/bootstrap sets
+# BREWFILE_SATISFIED when its preview found nothing to install.
 run = '''
 cd -P "{{ mise_config_dir }}/../.."
-brew bundle check >/dev/null 2>&1 ||
+[ -n "${BREWFILE_SATISFIED:-}" ] || brew bundle check >/dev/null 2>&1 ||
   brew bundle install ||
   echo "Some Brewfile items failed (see above). App Store apps need you signed in to the App Store. Sign in, then run the setup again." >&2
 '''
@@ -62,7 +63,11 @@ screen_lock = true
 
 [bootstrap.hooks.pre-defaults]
 description = "Quit System Settings, which can write its own values back over mise's"
-run = 'killall "System Settings" 2>/dev/null || true'
+# post-user.sh restarts the Dock and Finder only if these change.
+run = [
+  'killall "System Settings" 2>/dev/null || true',
+  'for domain in com.apple.dock com.apple.finder; do defaults export "${domain}" - 2>/dev/null | shasum >"${TMPDIR:-/tmp}/${domain}.before"; done',
+]
 
 # After the login shell step, so its windows open after the password prompt.
 [bootstrap.hooks.post-user]

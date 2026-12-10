@@ -31,11 +31,6 @@ if [[ ! "${DOTFILES}" -ef "${HOME}/.dotfiles" || -L "${HOME}/.dotfiles" ]]; then
   exit 1
 fi
 
-if [[ -z "${ASSUME_YES}" && ! -t 0 ]]; then
-  note "Stopped: run this in a terminal, where it can ask for sudo and confirm."
-  exit 1
-fi
-
 # Several steps need sudo, so ask once, the first time it's needed, and keep it alive until
 # this script exits.
 sudo_ready=""
@@ -75,7 +70,7 @@ cd "${HOME}"
 export MISE_CONFIG_DIR="${DOTFILES}/.config/mise"
 if ! command -v mise >/dev/null; then
   brew install mise
-elif ! mise config ls >/dev/null 2>&1 && brew list mise >/dev/null 2>&1; then
+elif ! mise config ls >/dev/null 2>&1; then
   # An older mise than the config's min_version refuses to load it; if this can't
   # upgrade it, the preview below shows mise's own error.
   brew upgrade mise || true
@@ -114,17 +109,23 @@ elif grep -q '"state": "missing"' <<<"$(mise bootstrap repos status --json 2>/de
   note "The dotfile links are checked once the repositories they need are cloned."
   preview_flags+=(--skip dotfiles)
 fi
+# The preview shows the Brewfile hook only as a command, so list what it would install.
+# That check can take half a minute on a first run, so it runs alongside the preview.
+brewfile_status_file="$(mktemp)"
+trap 'rm -f "${brewfile_status_file}"' EXIT
+brew bundle check --verbose --file "${DOTFILES}/Brewfile" >"${brewfile_status_file}" 2>&1 &
+brewfile_check=$!
 if ! mise bootstrap "${preview_flags[@]}"; then
   note "mise bootstrap can't apply this config (see above). Fix that and run this again."
   exit 1
 fi
-# The preview shows the Brewfile hook only as a command, so list what it would install.
-# Applying runs that install, so leave out brew's advice to run it.
-brewfile_status="$(brew bundle check --verbose --file "${DOTFILES}/Brewfile" 2>&1)" || true
-sed '/^Satisfy missing dependencies/d' <<<"${brewfile_status}"
+# The Brewfile hook skips its own check when this one found nothing to install.
+wait "${brewfile_check}" && export BREWFILE_SATISFIED=1
+# Applying runs the install, so leave out brew's advice to run it.
+sed '/^Satisfy missing dependencies/d' "${brewfile_status_file}"
 if [[ -z "${ASSUME_YES}" ]]; then
   # App Store apps install or update only when signed in, which mas can't check.
-  grep -q '^→ App ' <<<"${brewfile_status}" && note "Sign in to the App Store if you aren't already."
+  grep -q '^→ App ' "${brewfile_status_file}" && note "Sign in to the App Store if you aren't already."
   read -rp "Apply these changes? [y/N] " answer || answer=""
   if [[ ! ${answer} =~ ^[yY]([eE][sS])?$ ]]; then
     note "Stopped. mise bootstrap applied nothing."

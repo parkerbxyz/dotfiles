@@ -3,8 +3,15 @@
 # mise bootstrap post-user hook: restarts apps, turns off Safari's AutoFill and says what's
 # left to do. Never fails the run.
 
-# mise doesn't restart apps after writing their settings.
-killall Dock Finder 2>/dev/null
+# mise doesn't restart apps after writing their settings, so restart the Dock and Finder
+# when theirs differ from what the pre-defaults hook recorded (or there's no record).
+for app in Dock Finder; do
+  domain="com.apple.$(tr '[:upper:]' '[:lower:]' <<<"${app}")"
+  before="$(cat "${TMPDIR:-/tmp}/${domain}.before" 2>/dev/null)"
+  if [[ "$(defaults export "${domain}" - 2>/dev/null | shasum)" != "${before}" ]]; then
+    killall "${app}" 2>/dev/null
+  fi
+done
 echo "Trackpad, Dark mode and battery percentage changes take effect after you log out and back in." >&2
 
 # Safari's settings and ~/Desktop's attributes need Full Disk Access.
