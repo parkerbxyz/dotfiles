@@ -10,7 +10,7 @@ Run this in Terminal:
 curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash
 ```
 
-It installs Homebrew if it's missing (which also installs the Xcode Command Line Tools, so `git` works), then clones this repository to `~/.dotfiles` (or updates the clone already there, unless that would overwrite local changes) and runs `script/bootstrap`. To pass options to `script/bootstrap`, end the command with `bash -s --` and the options instead of `bash`:
+It installs Homebrew if it's missing (which also installs the Xcode Command Line Tools, so `git` works), then clones this repository to `~/.dotfiles` and runs `script/bootstrap`. If `~/.dotfiles` already exists, it stops before changing anything; run `~/.dotfiles/script/bootstrap` from there instead. To pass options to `script/bootstrap`, end the command with `bash -s --` and the options instead of `bash`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash -s -- --yes
@@ -72,7 +72,11 @@ MISE_ENV=work ~/.dotfiles/script/bootstrap
   mise bootstrap --dry-run
   ```
 
-- To catch another Mac up, run the bootstrap script again:
+- To catch another Mac up, pull the latest changes, then run the bootstrap script again:
+
+  ```sh
+  git -C ~/.dotfiles pull
+  ```
 
   ```sh
   ~/.dotfiles/script/bootstrap

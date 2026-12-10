@@ -10,6 +10,13 @@ set -euo pipefail
 main() {
   local dotfiles="${HOME}/.dotfiles"
 
+  # Run only a clone made here, never whatever is already at ~/.dotfiles, which would run
+  # with sudo granted. -L catches a broken link, which -e misses.
+  if [[ -e "${dotfiles}" || -L "${dotfiles}" ]]; then
+    note "Stopped: ${dotfiles} already exists. To set up from it, run ${dotfiles}/script/bootstrap."
+    exit 1
+  fi
+
   step "Homebrew"
   local brew_path=/opt/homebrew/bin/brew
   [[ "$(uname -m)" == "arm64" ]] || brew_path=/usr/local/bin/brew
@@ -31,27 +38,8 @@ main() {
   ok "Installed"
 
   step "Dotfiles"
-  if [[ -L "${dotfiles}" ]]; then
-    note "Stopped: ${dotfiles} is a link. Move it aside and run this again to clone the repo there."
-    exit 1
-  elif [[ ! -e "${dotfiles}" ]]; then
-    git clone https://github.com/parkerbxyz/dotfiles.git "${dotfiles}"
-    ok "Cloned to ${dotfiles}"
-  else
-    local origin_url
-    origin_url="$(git -C "${dotfiles}" remote get-url origin 2>/dev/null || true)"
-    if [[ ! "${origin_url}" =~ github\.com[:/]parkerbxyz/dotfiles(\.git)?/?$ ]]; then
-      note "Stopped: ${dotfiles} isn't a clone of parkerbxyz/dotfiles. Move it aside and run this again."
-      exit 1
-    fi
-    # git won't pull over local changes, so they stay as they are either way. --no-rebase
-    # lets it update around changes it doesn't touch, whatever pull.rebase says.
-    if git -C "${dotfiles}" pull --ff-only --no-rebase --quiet; then
-      ok "Updated the clone at ${dotfiles}"
-    else
-      note "Using the clone at ${dotfiles} as it is: it couldn't be updated (see above)."
-    fi
-  fi
+  git clone https://github.com/parkerbxyz/dotfiles.git "${dotfiles}"
+  ok "Cloned to ${dotfiles}"
 
   # Under `curl | bash`, this script's input is the download, so give script/bootstrap the
   # terminal for its y/N question.
