@@ -19,12 +19,12 @@ extensions="$(brew bundle list --vscode)"
 installed_extensions="$(code --list-extensions)"
 
 # Iterate through each extension in the list
-for extension in $extensions; do
+for extension in ${extensions}; do
   # Check if extension is already installed
-  if [[ "$installed_extensions" == *"$extension"* ]]; then
-    echo "Extension '$extension' is already installed."
+  if [[ "${installed_extensions}" == *"${extension}"* ]]; then
+    echo "Extension '${extension}' is already installed."
   else
     # Install the extension
-    code --install-extension "$extension"
+    code --install-extension "${extension}"
   fi
 done

@@ -10,7 +10,7 @@ else
 fi
 
 # Change the working directory to the parent directory of this script
-cd "$(dirname "$SCRIPT_SETUP")/.." || exit
+cd "$(dirname "${SCRIPT_SETUP}")/.." || exit
 
 # Set $DOTFILESDIR to the "physical" path of the working directory
 DOTFILESDIR=$(pwd -P)
@@ -21,37 +21,37 @@ shopt -s dotglob
 # Iterate over dotfiles in the working directory
 for DOTFILE in *; do
   # Set linked dotfile path
-  HOMEFILE="$HOME/$DOTFILE"
+  HOMEFILE="${HOME}/${DOTFILE}"
   # Append ‘/’ to the name of directories
-  [[ -d "$DOTFILE" ]] && DOTFILE+="/"
+  [[ -d "${DOTFILE}" ]] && DOTFILE+="/"
   # Set absolute dotfile path
-  DIRFILE="$DOTFILESDIR/$DOTFILE"
+  DIRFILE="${DOTFILESDIR}/${DOTFILE}"
 
   # Skip script/, terminal/, .git/, .gitignore, LICENSE, and any .txt or .md files
-  if [[ "$DOTFILE" =~ ^(\.dotfiles\/|script\/|terminal\/|\.git\/|\.gitignore|LICENSE|.*\.(txt|md))$ ]]; then
+  if [[ "${DOTFILE}" =~ ^(\.dotfiles\/|script\/|terminal\/|\.git\/|\.gitignore|LICENSE|.*\.(txt|md))$ ]]; then
     continue
   fi
 
   # If $HOMEFILE is a symbolic link and $DOTFILE is not a directory
-  if [[ -L "$HOMEFILE" ]] && ! [[ -d "$DOTFILE" ]]; then
+  if [[ -L "${HOMEFILE}" ]] && ! [[ -d "${DOTFILE}" ]]; then
     # Create symbolic link to file
-    ln -sfv "$DIRFILE" "$HOMEFILE"
+    ln -sfv "${DIRFILE}" "${HOMEFILE}"
   else
     # Remove $HOMEFILE
-    rm -rv "$HOMEFILE" 2>/dev/null
+    rm -rv "${HOMEFILE}" 2>/dev/null
     # Create symbolic link to directory
-    ln -sv "$DIRFILE" "$HOMEFILE"
+    ln -sv "${DIRFILE}" "${HOMEFILE}"
   fi
 done
 
 # Setup ~/.dotfiles symlink if missing
-HOMEDOTFILES="$HOME/.dotfiles"
-if [ "$DOTFILESDIR" != "$HOMEDOTFILES" ]; then
-  ln -sfv "$DOTFILESDIR" "$HOMEDOTFILES"
+HOMEDOTFILES="${HOME}/.dotfiles"
+if [ "${DOTFILESDIR}" != "${HOMEDOTFILES}" ]; then
+  ln -sfv "${DOTFILESDIR}" "${HOMEDOTFILES}"
 fi
 
 # If running in Codespaces
-if [ -n "$CODESPACES" ]; then
+if [ -n "${CODESPACES}" ]; then
   # If the codespaces-post-start script isn't already configured to be run
   if ! grep -q "script/codespaces-post-start" /workspaces/**/.devcontainer/post-attach-command.sh; then
     # Run the codespaces-post-start script now
