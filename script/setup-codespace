@@ -10,41 +10,30 @@ DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "${DOTFILES}/script/lib.sh"
 
 # Codespaces clones the repo elsewhere; the mise config links from ~/.dotfiles.
-if [[ ! "${DOTFILES}" -ef "${HOME}/.dotfiles" ]]; then
-  if [[ -e "${HOME}/.dotfiles" && ! -L "${HOME}/.dotfiles" ]]; then
-    note "Stopped: ~/.dotfiles is a different folder. Move it aside, then run this again."
-    exit 1
-  fi
-  ln -sfn "${DOTFILES}" "${HOME}/.dotfiles"
+[[ "${DOTFILES}" -ef "${HOME}/.dotfiles" ]] || ln -sfnT "${DOTFILES}" "${HOME}/.dotfiles"
+
+step "mise"
+# Somewhere on every shell's PATH, since their startup files run `mise activate`.
+if command -v mise >/dev/null; then
+  ok "Already installed"
+else
+  curl -fsSL https://mise.run | sudo MISE_INSTALL_PATH=/usr/local/bin/mise sh
 fi
 
+step "mise bootstrap"
 # From the home folder, mise loads only the config below, not the config of the
 # folder this was started from.
 cd "${HOME}"
 # ~/.config/mise is linked during the run, so read the repo's config directly.
 export MISE_CONFIG_DIR="${DOTFILES}/.config/mise" MISE_ENV=codespaces
 
-step "mise"
-# Somewhere on every shell's PATH, since their startup files run `mise activate`.
-# A mise older than the config's min_version can't load it, so replace that too.
-if mise config ls >/dev/null 2>&1; then
-  ok "Already installed"
-else
-  curl -fsSL https://mise.run | sudo MISE_INSTALL_PATH=/usr/local/bin/mise sh
-  hash -r
-fi
-
-step "mise bootstrap"
+# mise won't link over real files, so move any the image left there aside.
 backup_dir="$(dotfiles_backup_dir)"
-# An older setup linked all of ~/.config to the repo, so moving files from it would
-# take them out of the repo. Move that link aside first.
-if [[ -L "${HOME}/.config" && "${HOME}/.config" -ef "${DOTFILES}/.config" ]]; then
-  echo ".config" | move_dotfiles_aside "${backup_dir}"
-fi
-# mise won't link over real files, so move any the image left there aside, then
-# link right away, so a later step that fails doesn't leave them unreplaced.
-dotfiles_in_the_way | move_dotfiles_aside "${backup_dir}"
-mise dot apply --yes
+while IFS= read -r relative_path; do
+  mkdir -p "${backup_dir}/$(dirname "${relative_path}")"
+  mv "${HOME}/${relative_path}" "${backup_dir}/${relative_path}"
+  note "Moved ~/${relative_path} to ${backup_dir}"
+done < <(dotfiles_in_the_way)
 
 # --save-env keeps the codespaces environment for later mise commands.
 mise bootstrap --yes --save-env

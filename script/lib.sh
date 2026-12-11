@@ -13,14 +13,3 @@ dotfiles_backup_dir() { printf '%s\n' "${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M
 dotfiles_in_the_way() {
   mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p' || true
 }
-
-# Moves the files listed on stdin, relative to ~, into the given folder.
-move_dotfiles_aside() {
-  local backup_dir="$1" relative_path
-  while IFS= read -r relative_path; do
-    [[ -n "${relative_path}" ]] || continue
-    mkdir -p "${backup_dir}/$(dirname "${relative_path}")"
-    mv "${HOME}/${relative_path}" "${backup_dir}/${relative_path}"
-    note "Moved ~/${relative_path} to ${backup_dir}"
-  done
-}

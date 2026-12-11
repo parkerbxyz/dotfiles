@@ -11,9 +11,6 @@ set -euo pipefail
 
 repo_config="$1"
 
-# shellcheck source-path=SCRIPTDIR source=../../../script/lib.sh
-source "${repo_config}/../script/lib.sh"
-
 # mise replaces a ~/.config link to another folder without asking, and Brewfile apps can
 # create a ~/.config folder after the preview, so check it here. Copy app settings the
 # repo lacks first, through whatever ~/.config points to. cp -n never replaces anything the
@@ -32,4 +29,8 @@ if [[ -d "${HOME}/.config" && ! "${HOME}/.config" -ef "${repo_config}" ]]; then
 fi
 
 printf '%s\n' "${DOTFILES_IN_THE_WAY:-}" "${config_in_the_way}" |
-  sort -u | move_dotfiles_aside "${DOTFILES_BACKUP_DIR}"
+  sort -u | while IFS= read -r relative_path; do
+    [[ -n "${relative_path}" ]] || continue
+    mkdir -p "${DOTFILES_BACKUP_DIR}/$(dirname "${relative_path}")"
+    mv "${HOME}/${relative_path}" "${DOTFILES_BACKUP_DIR}/${relative_path}"
+  done
