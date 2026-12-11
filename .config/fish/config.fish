@@ -21,4 +21,4 @@ if status is-interactive
 end
 
 # Configure Homebrew shell environment
-test -x /opt/homebrew/bin/brew && eval "$(/opt/homebrew/bin/brew shellenv)"
+test -x /opt/homebrew/bin/brew && /opt/homebrew/bin/brew shellenv | source

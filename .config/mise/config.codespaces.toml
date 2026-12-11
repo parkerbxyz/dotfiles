@@ -29,15 +29,15 @@ run = 'fish_path="$(command -v fish)" && sudo chsh -s "${fish_path}" "$(id -un)"
 
 # --- Dotfiles ----------------------------------------------------------------
 
-# Takes the place of the shared home group, which links the whole repo.
-# Excluding everything links only the entries below.
-[dotfile_groups.home]
-root = "."
-exclude = ["*"]
-
 # Only what a codespace needs. Commit signing is left out, so Codespaces can
 # sign commits itself.
-[dotfile_groups.home.entries]
+[dotfile_groups.codespace]
+root = "."
+# A group links everything under its root, so exclude it all and link only the
+# entries below.
+exclude = ["*"]
+
+[dotfile_groups.codespace.entries]
 "~/.gitconfig" = { source = ".gitconfig" }
 "~/.config/fish/config.fish" = { source = ".config/fish/config.fish" }
 "~/.config/gh/config.yml" = { source = ".config/gh/config.yml" }

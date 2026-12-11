@@ -7,8 +7,12 @@ set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
-# Codespaces runs this script too, so hand off to the codespace setup when not on a Mac.
-[[ "$(uname -s)" == "Darwin" ]] || exec "${DOTFILES}/script/setup-codespace"
+# Codespaces runs this script too, so hand off to the codespace setup there.
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  [[ -n "${CODESPACES:-}" ]] && exec "${DOTFILES}/script/setup-codespace"
+  echo "Stopped: this script sets up a Mac or a codespace." >&2
+  exit 1
+fi
 
 ASSUME_YES=""
 for arg in "$@"; do
@@ -94,7 +98,7 @@ if [[ -z "${MISE_ENV:-}" ]] && ! grep -q '^env *=' "${MISE_CONFIG_DIR}/miserc.lo
   note "This Mac is managed by an organization, so it's set up as a work Mac."
 fi
 # mise won't replace real files where its links go, such as a ~/.config folder, so the
-# pre-dotfiles hook in config.toml moves the ones its dry run lists aside to this path.
+# pre-dotfiles hook moves the ones its dry run lists aside to this path.
 DOTFILES_BACKUP_DIR="$(dotfiles_backup_dir)"
 DOTFILES_IN_THE_WAY="$(dotfiles_in_the_way)"
 export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY

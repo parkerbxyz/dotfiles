@@ -21,6 +21,9 @@ else
 fi
 
 step "mise bootstrap"
+# From the home folder, mise loads only the config below, not the config of the
+# folder this was started from.
+cd "${HOME}"
 # ~/.config/mise is linked during the run, so read the repo's config directly.
 export MISE_CONFIG_DIR="${DOTFILES}/.config/mise" MISE_ENV=codespaces
 
