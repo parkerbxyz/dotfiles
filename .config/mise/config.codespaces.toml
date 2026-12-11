@@ -1,4 +1,4 @@
-# Codespaces setup, loaded when script/setup sets MISE_ENV=codespaces.
+# Codespaces setup, loaded with MISE_ENV=codespaces.
 
 # --- Packages ----------------------------------------------------------------
 

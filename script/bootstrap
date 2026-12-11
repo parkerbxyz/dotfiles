@@ -7,8 +7,8 @@ set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
-# Codespaces runs this in preference to script/setup, so hand off when not on a Mac.
-[[ "$(uname -s)" == "Darwin" ]] || exec "${DOTFILES}/script/setup"
+# Codespaces runs this script too, so hand off to the codespace setup when not on a Mac.
+[[ "$(uname -s)" == "Darwin" ]] || exec "${DOTFILES}/script/setup-codespace"
 
 ASSUME_YES=""
 for arg in "$@"; do
