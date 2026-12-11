@@ -1,6 +1,5 @@
-# Setup for every machine. config.macos.toml adds the macOS setup,
-# config.work.toml the work setup (see the README), and config.codespaces.toml
-# the Codespaces setup.
+# Setup for every machine. Each config.<name>.toml beside it adds to this for
+# one platform or environment.
 
 min_version = "2026.12.5"
 
