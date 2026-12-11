@@ -1,7 +1,7 @@
 if status is-interactive
     # Commands to run in interactive sessions
 
-    # Activate mise, unless Homebrew's mise already has.
+    # Homebrew's mise activates itself in fish; activate it here everywhere else.
     set -q MISE_SHELL; or begin; command -q mise && mise activate fish | source; end
 
     command -q starship && starship init fish | source
