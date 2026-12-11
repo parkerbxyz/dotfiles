@@ -1,7 +1,7 @@
 [user]
 	name = Parker Brown
 	email = 17183625+parkerbxyz@users.noreply.github.com
-# 1Password commit signing on Macs. git skips a missing include, such as in a codespace.
+# 1Password commit signing. Git skips a missing include, such as in a codespace.
 [include]
 	path = ~/.config/git/signing.gitconfig
 [push]
