@@ -29,16 +29,19 @@ run = 'fish_path="$(command -v fish)" && sudo chsh -s "${fish_path}" "$(id -un)"
 
 # --- Dotfiles ----------------------------------------------------------------
 
-# Only what a codespace needs, in place of the shared group of the same name,
-# which links the whole repo. Commit signing is left out, so Codespaces can
+# Link only the group below, not the shared one that links the whole repo.
+[bootstrap]
+dotfile_groups = ["codespace"]
+
+# Only what a codespace needs. Commit signing is left out, so Codespaces can
 # sign commits itself.
-[dotfile_groups.home]
+[dotfile_groups.codespace]
 root = "."
 # A group links everything under its root, so exclude it all and link only the
 # entries below.
 exclude = ["*"]
 
-[dotfile_groups.home.entries]
+[dotfile_groups.codespace.entries]
 "~/.gitconfig" = { source = ".gitconfig" }
 "~/.config/fish/config.fish" = { source = ".config/fish/config.fish" }
 "~/.config/gh/config.yml" = { source = ".config/gh/config.yml" }
