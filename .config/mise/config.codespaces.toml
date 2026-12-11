@@ -36,7 +36,7 @@ run = 'fish_path="$(command -v fish)" && sudo chsh -s "${fish_path}" "$(id -un)"
 # --- Dotfiles ----------------------------------------------------------------
 
 # Only what a codespace needs, in place of the whole repo. Leaving out
-# ~/.config/git/config leaves commit signing to Codespaces.
+# ~/.config/git/signing.gitconfig leaves commit signing to Codespaces.
 [dotfile_groups.home]
 root = "."
 exclude = ["*"]
