@@ -11,17 +11,11 @@ starship = "latest"
 # --- Shells ------------------------------------------------------------------
 
 # fish turns mise on in config.fish. bash and zsh keep the image's own files,
-# with mise (and in zsh, Starship) added. bash = true would also write
-# ~/.bash_profile, which hides Ubuntu's ~/.profile.
+# with mise added. bash = true would also write ~/.bash_profile, which hides
+# Ubuntu's ~/.profile.
 [bootstrap.mise_shell_activate]
 bashrc = true
 zsh = true
-
-# mise adds its own block after this one, so ask mise where Starship is.
-[dotfiles]
-"~/.zshrc/starship" = { block = '''
-starship_path="$(mise which starship 2>/dev/null)" && eval "$("${starship_path}" init zsh)"
-''' }
 
 # --- Login shell -------------------------------------------------------------
 
