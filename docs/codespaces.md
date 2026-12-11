@@ -1,11 +1,24 @@
 # Codespaces
 
-With [dotfiles turned on for Codespaces](https://docs.github.com/codespaces/setting-your-user-preferences/personalizing-github-codespaces-for-your-account#dotfiles), each new codespace runs `script/bootstrap`, which hands off to `script/setup`. That installs [mise](https://mise.jdx.dev) and runs `mise bootstrap` in the `codespaces` environment, which adds [`config.codespaces.toml`](../.config/mise/config.codespaces.toml) to [`config.toml`](../.config/mise/config.toml). It:
+With [dotfiles turned on for Codespaces](https://docs.github.com/codespaces/setting-your-user-preferences/personalizing-github-codespaces-for-your-account#dotfiles), each new codespace sets itself up with [mise](https://mise.jdx.dev), using the [Codespaces config](../.config/mise/config.codespaces.toml) instead of the Mac setup.
 
-- installs fish and makes it the login shell, and installs Starship
-- links only the fish, Starship, gh, Git and mise config, not the whole repo, and adds mise to the image's bash and zsh startup files, moving any file in the way to `~/.pre-dotfiles-<time>`
-- leaves out the 1Password commit signing in `.config/git/signing.gitconfig`, so [Codespaces can sign commits itself](https://docs.github.com/codespaces/managing-your-codespaces/managing-gpg-verification-for-github-codespaces)
+## What a codespace gets
 
-Codespaces doesn't take VS Code settings or extensions from dotfiles. Settings Sync can bring them.
+- fish as the login shell, with the Starship prompt
+- mise in fish, bash and zsh
+- Only the dotfiles a codespace needs: fish, Starship, the GitHub CLI, Git and mise
+- [Commit signing from Codespaces](https://docs.github.com/codespaces/managing-your-codespaces/managing-gpg-verification-for-github-codespaces) instead of 1Password
 
-To check a codespace against the config later, run `mise bootstrap status`.
+Files already where a dotfile goes are moved to a dated `~/.pre-dotfiles-…` folder, not overwritten.
+
+## What it doesn't get
+
+VS Code settings and extensions. Codespaces doesn't take them from dotfiles, but Settings Sync can bring them.
+
+## Checking a codespace
+
+To compare a codespace with the config:
+
+```sh
+mise bootstrap status
+```
