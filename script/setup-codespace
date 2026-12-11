@@ -38,11 +38,13 @@ step "mise bootstrap"
 backup_dir="$(dotfiles_backup_dir)"
 # An older setup linked all of ~/.config to the repo, so moving files from it would
 # take them out of the repo. Move that link aside first.
-if [[ -L "${HOME}/.config" ]]; then
+if [[ -L "${HOME}/.config" && "${HOME}/.config" -ef "${DOTFILES}/.config" ]]; then
   echo ".config" | move_dotfiles_aside "${backup_dir}"
 fi
-# mise won't link over real files, so move any the image left there aside.
+# mise won't link over real files, so move any the image left there aside, then
+# link right away, so a later step that fails doesn't leave them unreplaced.
 dotfiles_in_the_way | move_dotfiles_aside "${backup_dir}"
+mise dot apply --yes
 
 # --save-env keeps the codespaces environment for later mise commands.
 mise bootstrap --yes --save-env
