@@ -1,0 +1,49 @@
+# Codespaces setup, loaded with MISE_ENV=codespaces.
+
+# --- Packages ----------------------------------------------------------------
+
+[bootstrap.packages]
+"apt:fish" = "latest"
+
+[tools]
+starship = "latest"
+
+# --- Shells ------------------------------------------------------------------
+
+# fish turns mise on in config.fish. bash and zsh keep the image's own files,
+# with mise added. bash = true would also write ~/.bash_profile, which hides
+# Ubuntu's ~/.profile.
+[bootstrap.mise_shell_activate]
+bashrc = true
+zsh = true
+
+# --- Login shell -------------------------------------------------------------
+
+[bootstrap.user]
+login_shell = "fish"
+
+# mise runs chsh as you, which asks for a password a codespace user doesn't have.
+[bootstrap.hooks.pre-user]
+description = "Make fish the login shell with sudo"
+run = 'fish_path="$(command -v fish)" && sudo chsh -s "${fish_path}" "$(id -un)"'
+
+# --- Dotfiles ----------------------------------------------------------------
+
+# Only what a codespace needs, in place of the shared group that links the
+# whole repo. Commit signing is left out, so Codespaces can sign commits itself.
+[bootstrap]
+dotfile_groups = ["codespace"]
+
+[dotfile_groups.codespace]
+root = "."
+# A group links everything under its root, so exclude it all and link only the
+# entries below.
+exclude = ["*"]
+
+[dotfile_groups.codespace.entries]
+"~/.gitconfig" = { source = ".gitconfig" }
+"~/.config/fish/config.fish" = { source = ".config/fish/config.fish" }
+"~/.config/gh/config.yml" = { source = ".config/gh/config.yml" }
+"~/.config/git/ignore" = { source = ".config/git/ignore" }
+"~/.config/mise" = { source = ".config/mise", mode = "symlink" }
+"~/.config/starship.toml" = { source = ".config/starship.toml" }

@@ -1,18 +1,7 @@
-# Setup for every machine. config.macos.toml adds the macOS setup, and
-# config.work.toml the work setup (see the README).
+# Setup for every machine. Each config.<name>.toml beside it adds to this for
+# one platform or environment.
 
 min_version = "2026.12.5"
-
-# --- GitHub ------------------------------------------------------------------
-
-# Private repositories need GitHub, and a brand-new Mac isn't signed in yet. gh
-# saves the sign-in in the macOS keychain, where git also looks.
-[bootstrap.hooks.pre-repos]
-description = "Sign in to GitHub so private repositories can be cloned"
-run = '''
-gh auth status --hostname github.com >/dev/null 2>&1 ||
-  gh auth login --hostname github.com --git-protocol https --web
-'''
 
 # --- Dotfiles ----------------------------------------------------------------
 

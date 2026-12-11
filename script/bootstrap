@@ -7,8 +7,15 @@ set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
-# Codespaces runs this in preference to script/setup, so hand off when not on a Mac.
-[[ "$(uname -s)" == "Darwin" ]] || exec "${DOTFILES}/script/setup"
+# shellcheck source-path=SCRIPTDIR source=lib.sh
+source "${DOTFILES}/script/lib.sh"
+
+# Codespaces runs this script too, so hand off to the codespace setup there.
+if [[ "$(uname -s)" != "Darwin" ]]; then
+  [[ -n "${CODESPACES:-}" ]] && exec "${DOTFILES}/script/setup-codespace"
+  note "Stopped: this script sets up a Mac or a codespace."
+  exit 1
+fi
 
 ASSUME_YES=""
 for arg in "$@"; do
@@ -20,9 +27,6 @@ for arg in "$@"; do
       ;;
   esac
 done
-
-# shellcheck source-path=SCRIPTDIR source=lib.sh
-source "${DOTFILES}/script/lib.sh"
 
 # mise and the links expect the repo at ~/.dotfiles, and a link there would make the clone
 # it points to look like it's in the way.
@@ -94,9 +98,9 @@ if [[ -z "${MISE_ENV:-}" ]] && ! grep -q '^env *=' "${MISE_CONFIG_DIR}/miserc.lo
   note "This Mac is managed by an organization, so it's set up as a work Mac."
 fi
 # mise won't replace real files where its links go, such as a ~/.config folder, so the
-# pre-dotfiles hook in config.toml moves the ones its dry run lists aside to this path.
-DOTFILES_BACKUP_DIR="${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
-DOTFILES_IN_THE_WAY="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p')" || true
+# pre-dotfiles hook moves the ones its dry run lists aside to this path.
+DOTFILES_BACKUP_DIR="$(dotfiles_backup_dir)"
+DOTFILES_IN_THE_WAY="$(dotfiles_in_the_way)"
 export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
 # mise asks before some parts but not others (the Brewfile hook just runs), and without
 # a terminal it asks nothing, so preview the whole run and ask once here. A repository

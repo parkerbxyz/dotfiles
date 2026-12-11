@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+#
+# Set up a codespace with mise. Safe to re-run.
+
+set -euo pipefail
+
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+
+# shellcheck source-path=SCRIPTDIR source=lib.sh
+source "${DOTFILES}/script/lib.sh"
+
+# Codespaces clones the repo elsewhere; the mise config links from ~/.dotfiles.
+[[ "${DOTFILES}" -ef "${HOME}/.dotfiles" ]] || ln -sfnT "${DOTFILES}" "${HOME}/.dotfiles"
+
+step "mise"
+# Somewhere on every shell's PATH, since their startup files run `mise activate`.
+if command -v mise >/dev/null; then
+  ok "Already installed"
+else
+  curl -fsSL https://mise.run | sudo MISE_INSTALL_PATH=/usr/local/bin/mise sh
+fi
+
+step "mise bootstrap"
+# From the home folder, mise loads only the config below, not the config of the
+# folder this was started from.
+cd "${HOME}"
+# ~/.config/mise is linked during the run, so read the repo's config directly.
+export MISE_CONFIG_DIR="${DOTFILES}/.config/mise" MISE_ENV=codespaces
+
+# mise won't link over real files, so move any the image left there aside.
+backup_dir="$(dotfiles_backup_dir)"
+while IFS= read -r relative_path; do
+  mkdir -p "${backup_dir}/$(dirname "${relative_path}")"
+  mv "${HOME}/${relative_path}" "${backup_dir}/${relative_path}"
+  note "Moved ~/${relative_path} to ${backup_dir}"
+done < <(dotfiles_in_the_way)
+
+# --save-env keeps the codespaces environment for later mise commands.
+mise bootstrap --yes --save-env
