@@ -1,4 +1,4 @@
-# Commit signing with 1Password.
+# Commit signing with 1Password
 [user]
 	signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILYVijVFVGBkUOHuqKGFE8OHJ5gXRguwMMX8KJ6SokR4
 [gpg]
