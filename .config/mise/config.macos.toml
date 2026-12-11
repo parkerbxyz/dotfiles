@@ -9,8 +9,8 @@
 
 # --- GitHub ------------------------------------------------------------------
 
-# Private repositories need GitHub, and a brand-new Mac isn't signed in yet. gh
-# saves the sign-in in the macOS keychain, where Git also looks.
+# Private repositories need GitHub, and a brand-new Mac isn't signed in yet.
+# The GitHub CLI saves the sign-in in the macOS keychain, where Git also looks.
 [bootstrap.hooks.pre-repos]
 description = "Sign in to GitHub so private repositories can be cloned"
 run = '''
