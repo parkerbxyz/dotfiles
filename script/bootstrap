@@ -95,8 +95,8 @@ if [[ -z "${MISE_ENV:-}" ]] && ! grep -q '^env *=' "${MISE_CONFIG_DIR}/miserc.lo
 fi
 # mise won't replace real files where its links go, such as a ~/.config folder, so the
 # pre-dotfiles hook in config.toml moves the ones its dry run lists aside to this path.
-DOTFILES_BACKUP_DIR="${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
-DOTFILES_IN_THE_WAY="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p')" || true
+DOTFILES_BACKUP_DIR="$(dotfiles_backup_dir)"
+DOTFILES_IN_THE_WAY="$(dotfiles_in_the_way)"
 export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
 # mise asks before some parts but not others (the Brewfile hook just runs), and without
 # a terminal it asks nothing, so preview the whole run and ask once here. A repository

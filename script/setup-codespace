@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 #
-# Set up a codespace from ~/.dotfiles with mise. Codespaces reaches this through
-# script/bootstrap. Safe to re-run.
+# Set up a codespace with mise. Safe to re-run.
 
 set -euo pipefail
 
@@ -26,14 +25,12 @@ step "mise bootstrap"
 export MISE_CONFIG_DIR="${DOTFILES}/.config/mise" MISE_ENV=codespaces
 
 # mise won't link over real files, so move any the image left there aside.
-backup_dir="${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"
-in_the_way="$(mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p')" || true
+backup_dir="$(dotfiles_backup_dir)"
 while IFS= read -r relative_path; do
-  [[ -n "${relative_path}" ]] || continue
   mkdir -p "${backup_dir}/$(dirname "${relative_path}")"
   mv "${HOME}/${relative_path}" "${backup_dir}/${relative_path}"
   note "Moved ~/${relative_path} to ${backup_dir}"
-done <<<"${in_the_way}"
+done < <(dotfiles_in_the_way)
 
 # --save-env keeps the codespaces environment for later mise commands.
 mise bootstrap --yes --save-env
