@@ -7,10 +7,13 @@ set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
+# shellcheck source-path=SCRIPTDIR source=lib.sh
+source "${DOTFILES}/script/lib.sh"
+
 # Codespaces runs this script too, so hand off to the codespace setup there.
 if [[ "$(uname -s)" != "Darwin" ]]; then
   [[ -n "${CODESPACES:-}" ]] && exec "${DOTFILES}/script/setup-codespace"
-  echo "Stopped: this script sets up a Mac or a codespace." >&2
+  note "Stopped: this script sets up a Mac or a codespace."
   exit 1
 fi
 
@@ -24,9 +27,6 @@ for arg in "$@"; do
       ;;
   esac
 done
-
-# shellcheck source-path=SCRIPTDIR source=lib.sh
-source "${DOTFILES}/script/lib.sh"
 
 # mise and the links expect the repo at ~/.dotfiles, and a link there would make the clone
 # it points to look like it's in the way.
