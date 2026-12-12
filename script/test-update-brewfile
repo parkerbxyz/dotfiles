@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+#
+# Exercise the updater with simulated Bundle output, not the local installation.
+
+set -euo pipefail
+
+export PATH=/usr/bin:/bin
+work="$(mktemp -d)"
+[[ "${work}" == /* ]] || work="${PWD}/${work:?}"
+readonly work
+trap 'rm -r -- "${work:?}"' EXIT
+mkdir "${work}/script"
+cp "$(dirname "${BASH_SOURCE[0]}")/update-brewfile" "${work}/script/"
+cd "${work}"
+
+mas() { :; }
+code() { :; }
+brew() {
+  cat
+  return "${DUMP_STATUS:-0}"
+}
+export -f mas code brew
+
+check_update() {
+  local scenario="$1" expected_status="$2" status=0 output
+  output=$("${BASH}" script/update-brewfile 2>&1) || status=$?
+  if [[ "${status}" -ne "${expected_status}" ]]; then
+    echo "${scenario}: expected exit ${expected_status}, got ${status}" >&2
+    echo "${output}" >&2
+    exit 1
+  fi
+
+  # Failed updates must leave the successful snapshot intact.
+  diff -u - Brewfile <<'EXPECTED'
+# Taps
+tap "example/tools"
+
+# Formulae
+brew "jq"      # JSON processor
+
+# Casks
+cask "ghostty" # Terminal
+
+# Mac App Store
+mas "Pages Pro", id: 7
+
+# VS Code Extensions
+vscode "example.long-extension-name"
+EXPECTED
+}
+
+check_update "complete dump" 0 <<'DUMP'
+# Standalone comment
+
+tap "example/tools"
+# JSON processor
+brew "jq"
+# Terminal
+cask "ghostty"
+mas "GarageBand", id: 1
+mas "iMovie", id: 2
+mas "Keynote", id: 3
+mas "Numbers", id: 4
+mas "Pages", id: 5
+# Excluded app
+mas "Redacted", id: 6
+mas "Missing ID"
+mas "Malformed ID", id: 42x
+# Unavailable app
+mas "HyperList", id: 0
+mas "Pages Pro", id: 7
+# Unsupported package
+go "example.org/tool"
+vscode "example.long-extension-name"
+DUMP
+
+DUMP_STATUS=1 check_update "failed dump" 1 <<<'brew "partial"'
+check_update "empty dump" 1 </dev/null
+check_update "only invalid App Store IDs" 1 <<<'mas "Example", id: 0'
+
+for cli in mas code; do
+  (
+    unset -f "${cli}"
+    check_update "missing ${cli}" 1 <<<'brew "partial"'
+  )
+done
+
+echo "Brewfile tests passed."
