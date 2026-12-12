@@ -40,6 +40,8 @@ A Mac managed by an organization (MDM) is set up as a work Mac, which also gets 
 MISE_ENV=work ~/.dotfiles/script/bootstrap
 ```
 
+Dotfile templates that pull secrets from 1Password use [fnox](https://fnox.jdx.dev) (configured in [fnox.toml](fnox.toml)). Bootstrap installs 1Password, the 1Password CLI, and fnox from the Brewfile, then fills in any missing values.
+
 ## Day to day
 
 - After installing or removing apps, update the `Brewfile`, then commit it:
@@ -56,7 +58,15 @@ MISE_ENV=work ~/.dotfiles/script/bootstrap
 
   A file is linked at the same path in your home directory. Only one that should go somewhere else, like the VS Code settings, needs an entry under `[dotfile_groups.home.entries]` in [`config.toml`](.config/mise/config.toml). mise's [dotfiles docs](https://mise.jdx.dev/dotfiles/managed.html) cover the other `mise dot` commands.
 
-- To check a Mac for drift:
+- To apply dotfiles with secrets from 1Password without running the full setup:
+
+  ```sh
+  fnox -c ~/.dotfiles/fnox.toml exec -- mise -C ~ dot apply
+  ```
+
+  If more than one 1Password account is signed in, run `op signin` first to pick your personal account.
+
+- To check for drift:
 
   ```sh
   mise bootstrap status
@@ -82,4 +92,4 @@ MISE_ENV=work ~/.dotfiles/script/bootstrap
   ~/.dotfiles/script/bootstrap
   ```
 
-See [docs/codespaces.md](docs/codespaces.md) for Codespaces.
+See the [docs](docs/) directory for additional documentation.

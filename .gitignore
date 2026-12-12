@@ -1,6 +1,7 @@
 # Local configuration/settings
 .config/fish/completions/
 .config/fish/fish_variables
+.config/fnox/
 .config/gh/hosts.yml
 .config/github-copilot/settings.json
 .config/mise/miserc.local.toml
@@ -15,3 +16,4 @@
 .config/configstore/update-notifier-*
 .config/raycast/extensions/
 .config/raycast/node-compile-cache/
+copilot/*.lock

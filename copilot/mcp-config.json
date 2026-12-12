@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp",
+      "headers": {
+        "CONTEXT7_API_KEY": "{{ secret(name='context7_api_key') }}"
+      }
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/x/all"
+    },
+    "Home Assistant": {
+      "type": "http",
+      "url": "{{ secret(name='home_assistant_url') }}/api/mcp"
+    }
+  }
+}

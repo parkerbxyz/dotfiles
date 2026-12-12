@@ -13,6 +13,7 @@ brew "cspell"                  # Spell checker for code
 brew "curl"                    # Get a file from an HTTP, HTTPS or FTP server
 brew "fastfetch"               # Like neofetch, but much faster because written mostly in C
 brew "fish"                    # User-friendly command-line shell for UNIX-like operating systems
+brew "fnox"                    # Fort Knox for your secrets - flexible secret management tool
 brew "fortune"                 # Infamous electronic fortune-cookie generator
 brew "fzf"                     # Command-line fuzzy finder written in Go
 brew "gh"                      # GitHub command-line tool

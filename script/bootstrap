@@ -119,6 +119,13 @@ elif grep -Eq '"state": *"missing"' <<<"$(mise bootstrap repos status --json 2>/
   note "The dotfile links are checked once the repositories they need are cloned."
   preview_flags+=(--skip dotfiles)
 fi
+gh_list_status=0
+gh extension list >/dev/null 2>&1 || gh_list_status=$?
+if [[ "${gh_list_status}" -eq 4 ]]; then
+  # The gh package plugin runs `gh extension list`, which exits 4 until GitHub is signed in.
+  note "The GitHub CLI extensions are checked once you're signed in to GitHub."
+  preview_flags+=(--skip packages)
+fi
 # The preview shows the Brewfile hook only as a command, so list what it would install.
 # That check can take half a minute on a first run, so it runs alongside the preview.
 brewfile_status_file="$(mktemp)"
