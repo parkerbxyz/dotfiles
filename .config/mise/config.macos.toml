@@ -207,6 +207,48 @@ ShowDevelopMenu = true
 
 # AutoFillPasswords needs Full Disk Access, so hooks/post-user.sh sets it.
 
+# --- CleanShot X -------------------------------------------------------------
+
+[bootstrap.settings.macos.defaults."pl.maketheweb.cleanshotx"]
+captureWithoutDesktopIcons = true
+analyticsAllowed = false
+
+# --- LookAway ----------------------------------------------------------------
+
+# Non-default scalar preferences (leaves schedule dates, deepFocusAppsList, and
+# the separate license plist unmanaged).
+[bootstrap.settings.macos.defaults."com.mysticalbits.lookaway"]
+activitiesGracePeriod = 180
+blinkReminderSoundEnabled = false
+breakReminderAutoHideDuration = 15
+countdownThreshold = 10
+focusSchedulingEnabled = true
+focusTime = 1800
+idleTimeForPause = 30
+meetingNotificationEnabled = false
+notificationPositionOption = 2
+postureReminderSoundEnabled = false
+showSkipAfterDelay = false
+soundBreakReminderEnabled = false
+soundOvertimeNudgeEnabled = false
+soundSmartPauseEnabled = false
+# 20% volume, stored by LookAway as a 32-bit float.
+volumeCommon = 0.20000000298023224
+
+# --- APM ---------------------------------------------------------------------
+
+[tasks.bootstrap]
+description = "Install global APM packages from ~/.apm/apm.yml"
+hide = true
+run = '''
+if command -v apm >/dev/null 2>&1; then
+  apm install -g ||
+    echo "Some global APM packages failed to install (see above). Private repositories need GitHub SSO access." >&2
+else
+  echo "apm is not installed yet; skipping global APM packages." >&2
+fi
+'''
+
 # --- Last step ---------------------------------------------------------------
 
 [bootstrap.hooks.final]
