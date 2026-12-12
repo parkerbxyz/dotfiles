@@ -1,12 +1,61 @@
 #!/usr/bin/env bash
+#
+# Refresh the Brewfile from Homebrew Bundle with aligned package descriptions.
+
 set -euo pipefail
 
-# Change the working directory to the script/js directory
-cd "$(dirname "$0")"/js
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# Generate into a temp file first, so a failed run can't wipe out the Brewfile
-tmp="$(mktemp)"
-trap 'rm -f "${tmp}"' EXIT
+# Bundle can omit App Store apps or VS Code extensions without failing.
+for cli in mas code; do
+  if ! command -v "${cli}" >/dev/null; then
+    echo "Can't find ${cli} on PATH. Leaving the Brewfile unchanged." >&2
+    exit 1
+  fi
+done
 
-node generate-brewfile.mjs > "${tmp}"
-mv "${tmp}" ../../Brewfile
+# Replace the Brewfile only after the dump and formatting both succeed.
+tmp_brewfile="$(mktemp Brewfile.XXXXXX)"
+trap 'rm -f "${tmp_brewfile}"' EXIT
+
+echo "Running brew bundle dump..." >&2
+brew bundle dump --no-restart --tap --formula --cask --mas --vscode --file=- \
+  | awk '
+    BEGIN {
+      title["tap"] = "Taps"
+      title["brew"] = "Formulae"
+      title["cask"] = "Casks"
+      title["mas"] = "Mac App Store"
+      title["vscode"] = "VS Code Extensions"
+    }
+    function include_app() {
+      if (/^mas "(GarageBand|iMovie|Keynote|Numbers|Pages|Redacted)"/) return 0
+      if (/, id: [1-9][0-9]*[[:space:]]*$/) return 1
+      print "Skipping invalid App Store ID: " $0 > "/dev/stderr"
+      return 0
+    }
+    /^#/ { description = $0; next }
+    $1 in title && ($1 != "mas" || include_app()) {
+      if ($1 != section) {
+        if (section) line[++n] = ""
+        section = $1
+        line[++n] = "# " title[section]
+      }
+      line[++n] = $0
+      comment[n] = description
+      if (description && length > width) width = length
+    }
+    { description = "" }
+    END {
+      for (i = 1; i <= n; i++) {
+        if (comment[i]) printf "%-*s %s\n", width, line[i], comment[i]
+        else print line[i]
+      }
+    }
+  ' >"${tmp_brewfile}"
+
+if [[ ! -s "${tmp_brewfile}" ]]; then
+  echo "Empty Homebrew Bundle dump; leaving the Brewfile unchanged." >&2
+  exit 1
+fi
+mv "${tmp_brewfile}" Brewfile

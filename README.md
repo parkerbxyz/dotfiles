@@ -32,7 +32,9 @@ Or do the same by hand:
 
 `script/bootstrap` installs Homebrew, [mise](https://mise.jdx.dev) and the GitHub CLI (or updates Homebrew's mise if it's too old for this config), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), sign in to the GitHub CLI, link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, and check FileVault and the screen lock. [`config.toml`](.config/mise/config.toml) has what every machine gets, and [`config.macos.toml`](.config/mise/config.macos.toml) the macOS setup.
 
-After those installs, it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. Right before the dotfiles are linked, app settings in an existing `~/.config` folder that the repo doesn't have are copied into the repo (if any can't be, it stops there), then real files where dotfile links go, such as that folder, are moved to `~/.pre-dotfiles-<time>`. It's safe to run again at any time.
+After those installs, it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. If a Brewfile item fails to install, setup continues but exits with an error at the end.
+
+Right before the dotfiles are linked, app settings in an existing `~/.config` folder that the repo doesn't have are copied into the repo (if any can't be, it stops there), then real files where dotfile links go, such as that folder, are moved to `~/.pre-dotfiles-<time>`. It's safe to run again at any time.
 
 A Mac managed by an organization (MDM) is set up as a work Mac, which also gets [`config.work.toml`](.config/mise/config.work.toml), and mise remembers that for later runs. To choose for yourself, set `MISE_ENV` when you run the script: `MISE_ENV=work` makes any Mac a work Mac, and `MISE_ENV=personal` sets up a managed Mac without the work config. Either choice is remembered too:
 
@@ -44,11 +46,21 @@ Dotfile templates that pull secrets from 1Password use [fnox](https://fnox.jdx.d
 
 ## Day to day
 
+On macOS with mise active, `brew bundle --global` uses [this Brewfile](Brewfile). Without `--global`, Homebrew uses the current project's Brewfile.
+
+| Command | Purpose |
+| --- | --- |
+| `brew bundle list --global` | List packages in the Brewfile |
+| `brew bundle check --global --verbose` | Show missing or outdated packages |
+| `brew bundle install --global` | Install or upgrade packages |
+
 - After installing or removing apps, update the `Brewfile`, then commit it:
 
   ```sh
   ~/.dotfiles/script/update-brewfile
   ```
+
+  The updater requires `mas` and `code` to capture App Store apps and VS Code extensions. It warns and skips apps without a positive numeric App Store ID. It also skips GarageBand, iMovie, Keynote, Numbers, Pages, and Redacted. Redacted is no longer listed, so reinstall it from your App Store purchase history.
 
 - To add a dotfile, put it in the repo and `git add` it (only files Git tracks are linked), then link it:
 
@@ -66,14 +78,10 @@ Dotfile templates that pull secrets from 1Password use [fnox](https://fnox.jdx.d
 
   If more than one 1Password account is signed in, run `op signin` first to pick your personal account.
 
-- To check for drift:
+- To check for drift in mise:
 
   ```sh
   mise bootstrap status
-  ```
-
-  ```sh
-  brew bundle check --file ~/.dotfiles/Brewfile
   ```
 
 - To preview what a run would change:
@@ -91,5 +99,9 @@ Dotfile templates that pull secrets from 1Password use [fnox](https://fnox.jdx.d
   ```sh
   ~/.dotfiles/script/bootstrap
   ```
+
+## Testing the Brewfile updater
+
+Run [`script/test-update-brewfile`](script/test-update-brewfile) to check formatting, exclusions, and failure handling without running Homebrew or changing your Brewfile.
 
 See the [docs](docs/) directory for additional documentation.

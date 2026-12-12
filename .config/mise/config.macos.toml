@@ -27,18 +27,12 @@ run = '"{{ mise_config_dir }}/hooks/post-repos.sh" "{{ mise_config_dir }}/../../
 
 # --- Packages ----------------------------------------------------------------
 
+[env]
+HOMEBREW_BUNDLE_FILE_GLOBAL = "{{ env.HOME }}/.dotfiles/Brewfile"
+
 [bootstrap.hooks.pre-packages]
 description = "Install everything in the Brewfile"
-# -P resolves ~/.config to the repo before ".." does. script/bootstrap sets
-# BREWFILE_STATUS from its own check; without it, the hook checks.
-run = '''
-cd -P "{{ mise_config_dir }}/../.."
-if [ -z "${BREWFILE_STATUS:-}" ]; then
-  brew bundle check >/dev/null 2>&1 && BREWFILE_STATUS=satisfied
-fi
-[ "${BREWFILE_STATUS:-}" = satisfied ] || brew bundle install ||
-  echo "Some Brewfile items failed (see above). App Store apps need you signed in to the App Store. Sign in, then run the setup again." >&2
-'''
+run = '"{{ mise_config_dir }}/hooks/pre-packages.sh"'
 
 # --- Touch ID for sudo -------------------------------------------------------
 

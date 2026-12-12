@@ -128,25 +128,24 @@ if [[ "${gh_list_status}" -eq 4 ]]; then
 fi
 # The preview shows the Brewfile hook only as a command, so list what it would install.
 # That check can take half a minute on a first run, so it runs alongside the preview.
-brewfile_status_file="$(mktemp)"
-brew bundle check --verbose --file "${DOTFILES}/Brewfile" >"${brewfile_status_file}" 2>&1 &
+BREWFILE_STATUS_FILE="$(mktemp)"
+brew bundle check --verbose --file "${DOTFILES}/Brewfile" \
+  >"${BREWFILE_STATUS_FILE}" 2>&1 &
 brewfile_check=$!
-trap 'kill "${brewfile_check}" 2>/dev/null || true; rm -f "${brewfile_status_file}"' EXIT
+trap 'kill "${brewfile_check}" 2>/dev/null || true; rm "${BREWFILE_STATUS_FILE}"' EXIT
 if ! mise bootstrap "${preview_flags[@]}"; then
   note "mise bootstrap can't apply this config (see above). Fix that and run this again."
   exit 1
 fi
-# Tell the Brewfile hook what this check found, so it doesn't check again.
-if wait "${brewfile_check}"; then
-  export BREWFILE_STATUS=satisfied
-else
-  export BREWFILE_STATUS=missing
-fi
+brewfile_status="satisfied"
+wait "${brewfile_check}" || brewfile_status="missing"
 # Applying runs the install, so leave out brew's advice to run it.
-sed '/^Satisfy missing dependencies/d' "${brewfile_status_file}"
+sed '/^Satisfy missing dependencies/d' "${BREWFILE_STATUS_FILE}"
 if [[ -z "${ASSUME_YES}" ]]; then
   # App Store apps install or update only when signed in, which mas can't check.
-  grep -q '^→ App ' "${brewfile_status_file}" && note "Sign in to the App Store if you aren't already."
+  if grep -q '^→ App ' "${BREWFILE_STATUS_FILE}"; then
+    note "Sign in to the App Store if you aren't already."
+  fi
   read -rp "Apply these changes? [y/N] " answer || answer=""
   if [[ ! ${answer} =~ ^[yY]([eE][sS])?$ ]]; then
     note "Stopped. mise bootstrap applied nothing."
@@ -157,8 +156,18 @@ ask_for_sudo
 # Remember the choice of config environment, such as MISE_ENV=work, for later runs.
 apply_flags=(--yes --skip-dirty)
 [[ -z "${MISE_ENV:-}" ]] || apply_flags+=(--save-env)
-if ! mise bootstrap "${apply_flags[@]}"; then
-  note "Some steps didn't finish (see above). Fix them and run this again."
+# The hook reads the check result and records any install failure here.
+echo "${brewfile_status}" >"${BREWFILE_STATUS_FILE}"
+export BREWFILE_STATUS_FILE
+apply_status=0
+mise bootstrap "${apply_flags[@]}" || apply_status=$?
+read -r brewfile_status <"${BREWFILE_STATUS_FILE}"
+if [[ "${brewfile_status}" == "failed" ]]; then
+  note "Some Brewfile items didn't install." >&2
+  apply_status=1
+fi
+if [[ "${apply_status}" -ne 0 ]]; then
+  note "Some steps didn't finish (see above). Fix them and run this again." >&2
   exit 1
 fi
 ok "Applied"
