@@ -67,6 +67,10 @@ relative = false
 
 # Stored under copilot/ instead of .copilot/ because Copilot cloud sandboxes copy the whole dotfiles repo into /root without running script/bootstrap whenever a root .copilot/ directory exists. Rename back to .copilot/ if cloud sandboxes honor script/bootstrap or split from the Codespaces dotfiles setting.
 # https://docs.github.com/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/personalize-cloud-sessions
+# Enforce 0600 on an existing mcp-config.json too (merge permissions only apply on creation).
+[dotfile_groups.home.entries."~/.copilot/mcp-config.json"]
+permissions = "0600"
+
 # Adds only keys the file doesn't have yet, so existing values stay intact and 1Password is only needed until keys are filled in.
 [dotfile_groups.home.entries."~/.copilot/mcp-config.json/base"]
 source = "copilot/mcp-config.json"
