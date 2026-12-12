@@ -40,10 +40,21 @@ root = "."
 # entries below.
 exclude = ["*"]
 
-[dotfile_groups.codespace.entries]
-"~/.gitconfig" = { source = ".gitconfig" }
-"~/.config/fish/config.fish" = { source = ".config/fish/config.fish" }
-"~/.config/gh/config.yml" = { source = ".config/gh/config.yml" }
-"~/.config/git/ignore" = { source = ".config/git/ignore" }
-"~/.config/mise" = { source = ".config/mise", mode = "symlink" }
-"~/.config/starship.toml" = { source = ".config/starship.toml" }
+[dotfile_groups.codespace.entries."~/.gitconfig"]
+source = ".gitconfig"
+
+[dotfile_groups.codespace.entries."~/.config/fish/config.fish"]
+source = ".config/fish/config.fish"
+
+[dotfile_groups.codespace.entries."~/.config/gh/config.yml"]
+source = ".config/gh/config.yml"
+
+[dotfile_groups.codespace.entries."~/.config/git/ignore"]
+source = ".config/git/ignore"
+
+[dotfile_groups.codespace.entries."~/.config/mise"]
+source = ".config/mise"
+mode = "symlink"
+
+[dotfile_groups.codespace.entries."~/.config/starship.toml"]
+source = ".config/starship.toml"
