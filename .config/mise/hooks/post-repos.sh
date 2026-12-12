@@ -56,9 +56,16 @@ main() {
   done < <(pending_secret_targets)
   [[ "${#targets[@]}" -gt 0 ]] || return 0
 
+  # MISE_NO_HOOKS=1 keeps pre-dotfiles.sh from running early with inherited backup variables.
+  # Apply without fnox first so public-only edits (or already-set secrets) skip 1Password.
+  local apply_output
+  if apply_output="$(MISE_NO_HOOKS=1 mise dot apply --yes "${targets[@]}" 2>&1)"; then
+    [[ -z "${apply_output}" ]] || printf '%s\n' "${apply_output}" >&2
+    return 0
+  fi
+
   ensure_op_ready || return 0
 
-  # MISE_NO_HOOKS=1 keeps pre-dotfiles.sh from running early with inherited backup variables.
   MISE_NO_HOOKS=1 FNOX_TIMEOUT="${FNOX_TIMEOUT:-60s}" \
     fnox -c "${fnox_config}" exec --only "${missing_secrets}" -- \
     mise dot apply --yes "${targets[@]}" || true
