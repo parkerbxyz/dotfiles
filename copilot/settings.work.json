@@ -1,0 +1,27 @@
+{
+  "mergeStrategy": "merge",
+  "showReasoning": false,
+  "enabledPlugins": {
+    "github-security@awesome-copilot": true,
+    "port@agent-config": true,
+    "revenue-mcp@github-revenue": true,
+    "sentry-triage@awesome-copilot": true
+  },
+  "extraKnownMarketplaces": {
+    "agent-config": {
+      "source": {
+        "source": "github",
+        "repo": "github/agent-config"
+      }
+    },
+    "github-revenue": {
+      "source": {
+        "source": "github",
+        "repo": "github/revenue-agent-skills"
+      }
+    }
+  },
+  "disabledMcpServers": [
+    "revenue-mcp-server-staging"
+  ]
+}

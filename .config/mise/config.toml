@@ -3,6 +3,23 @@
 
 min_version = "2026.12.5"
 
+# --- GitHub ------------------------------------------------------------------
+
+[bootstrap.plugins]
+gh = "https://github.com/canoypa/mise-gh-extensions#dc7c1c47e981a1de64c1f2d8c4db1005b726173a"
+
+[bootstrap.packages]
+"gh:github/gh-aw" = "v1.4.8"
+"gh:github/gh-stack" = "v0.3.0"
+"gh:nobe4/gh-not" = "v0.7.1"
+"gh:schustafa/gh-pairing-with" = "v1.1.2"
+
+# --- Secrets -----------------------------------------------------------------
+
+[bootstrap.secrets]
+context7_api_key = "CONTEXT7_API_KEY"
+home_assistant_url = "HOME_ASSISTANT_URL"
+
 # --- Dotfiles ----------------------------------------------------------------
 
 # The repository's committed files, linked into ~
@@ -16,7 +33,9 @@ exclude = [
   "/.gitignore",
   "/LICENSE*",
   "/README*",
+  "/copilot",
   "/docs",
+  "/fnox.toml",
   "/script",
   "/terminal",
 ]
@@ -33,6 +52,24 @@ exclude = [
 ] }
 # Optional: also link this repo into your folder layout; delete if unwanted.
 "~/github.com/parkerbxyz/dotfiles" = { source = "~/.dotfiles", mode = "symlink", relative = false }
+
+# Stored under copilot/ instead of .copilot/ because Copilot cloud sandboxes copy the whole dotfiles repo into /root without running script/bootstrap whenever a root .copilot/ directory exists. Rename back to .copilot/ if cloud sandboxes honor script/bootstrap or split from the Codespaces dotfiles setting.
+# https://docs.github.com/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/personalize-cloud-sessions
+# Adds only keys the file doesn't have yet, so existing values stay intact and 1Password is only needed until keys are filled in.
+[dotfile_groups.home.entries."~/.copilot/mcp-config.json/base"]
+source = "copilot/mcp-config.json"
+template = "tera"
+merge = "missing"
+permissions = "0600"
+
+# Linked everywhere (including Codespaces); config.work.toml overrides settings.json with settings.work.json on work Macs.
+[dotfiles."~/.copilot/copilot-instructions.md"]
+source = "../../copilot/copilot-instructions.md"
+relative = true
+
+[dotfiles."~/.copilot/settings.json"]
+source = "../../copilot/settings.json"
+relative = true
 
 # script/bootstrap passes in what its preview found in the way.
 [bootstrap.hooks.pre-dotfiles]

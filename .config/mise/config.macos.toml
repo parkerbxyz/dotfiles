@@ -18,6 +18,13 @@ gh auth status --hostname github.com >/dev/null 2>&1 ||
   gh auth login --hostname github.com --git-protocol https --web
 '''
 
+# --- Secrets -----------------------------------------------------------------
+
+# Runs after Brewfile installs 1Password, op, and fnox, and before dotfiles needs them.
+[bootstrap.hooks.post-repos]
+description = "Fill secret-backed dotfiles from 1Password via fnox"
+run = '"{{ mise_config_dir }}/hooks/post-repos.sh" "{{ mise_config_dir }}/../../fnox.toml"'
+
 # --- Packages ----------------------------------------------------------------
 
 [bootstrap.hooks.pre-packages]

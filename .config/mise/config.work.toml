@@ -1,8 +1,28 @@
 # Work Mac setup, loaded only in the work environment (see the README).
 
+[bootstrap.secrets]
+revenue_mcp_staging_url = "REVENUE_MCP_STAGING_URL"
+
+[bootstrap.packages]
+"gh:rneatherway/gh-slack" = "0.0.36"
+
 [bootstrap.repos]
 "~/github.com/github/go-linter" = { url = "https://github.com/github/go-linter.git" }
 
 # Work repositories under ~/github.com/github find this in their parent folder.
 [dotfiles]
 "~/github.com/github/.golangci.toml" = { source = "~/github.com/github/go-linter/.golangci.toml", mode = "symlink", relative = false }
+
+[dotfiles."~/.copilot/instructions/work.instructions.md"]
+source = "../../copilot/instructions/work.instructions.md"
+relative = true
+
+[dotfiles."~/.copilot/settings.json"]
+source = "../../copilot/settings.work.json"
+relative = true
+
+[dotfiles."~/.copilot/mcp-config.json/work"]
+source = "../../copilot/mcp-config.work.json"
+template = "tera"
+merge = "missing"
+permissions = "0600"
