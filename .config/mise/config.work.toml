@@ -1,8 +1,10 @@
 # Work Mac setup, loaded only in the work environment (see the README).
 
-[bootstrap.repos]
-"~/github.com/github/go-linter" = { url = "https://github.com/github/go-linter.git" }
+[bootstrap.repos."~/github.com/github/go-linter"]
+url = "https://github.com/github/go-linter.git"
 
 # Work repositories under ~/github.com/github find this in their parent folder.
-[dotfiles]
-"~/github.com/github/.golangci.toml" = { source = "~/github.com/github/go-linter/.golangci.toml", mode = "symlink", relative = false }
+[dotfiles."~/github.com/github/.golangci.toml"]
+source = "~/github.com/github/go-linter/.golangci.toml"
+mode = "symlink"
+relative = false
