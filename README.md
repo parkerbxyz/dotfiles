@@ -100,8 +100,4 @@ On macOS with mise active, `brew bundle --global` uses [this Brewfile](Brewfile)
   ~/.dotfiles/script/bootstrap
   ```
 
-## Testing the Brewfile updater
-
-Run [`script/test-update-brewfile`](script/test-update-brewfile) to check formatting, exclusions, and failure handling without running Homebrew or changing your Brewfile.
-
 See the [docs](docs/) directory for additional documentation.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
 # Refresh the Brewfile from Homebrew Bundle with aligned package descriptions.
+# Run script/test-update-brewfile to test with simulated Homebrew output.
 
 set -euo pipefail
 
