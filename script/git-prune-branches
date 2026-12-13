@@ -61,8 +61,8 @@ for arg in "$@"; do
     echo "and their work reached the default branch."
     echo "  -n, --dry-run  Use cached refs without fetching or deleting. Results may differ."
     echo
-    echo "Both modes skip dirty checkouts and protect the default branch, branches"
-    echo "with stashes and branches checked out in any worktree."
+    echo "Both modes skip dirty checkouts, the default branch, branches checked out"
+    echo "in any worktree and branches named in stashes. Renames don't update stash names."
     echo "For squash merges, both may use GitHub CLI to verify that the local tip"
     echo "was the merged PR's final commit. Unverified branches are kept."
     exit 0
@@ -123,13 +123,6 @@ while read -r branch tip upstream; do
   # A GitHub lookup can take time. Check for new work before deleting.
   stashes="$(git stash list --format=%gs)"
   has_stash "$branch" && continue
-  # Stash subjects retain the old name after a branch rename.
-  if [[ -n "$stashes" ]]; then
-    renames="$(git reflog show --format=%gs --grep-reflog='^Branch: renamed refs/heads/' "refs/heads/$branch")"
-    while read -r _ _ old _; do
-      if [[ -n "$old" ]] && has_stash "${old#refs/heads/}"; then continue 2; fi
-    done <<<"$renames"
-  fi
   in_use "$branch" && continue
   current="$(candidates "refs/heads/$branch")"
   [[ "$current" == "$branch $tip $upstream" ]] || continue
@@ -138,7 +131,9 @@ while read -r branch tip upstream; do
   else
     # Compare and delete under Git's ref lock. Never delete a newer tip.
     git update-ref --no-deref -d "refs/heads/$branch" "$tip"
-    git config --local --remove-section "branch.$branch"
+    if git config --local --get "branch.$branch.remote" >/dev/null; then
+      git config --local --remove-section "branch.$branch"
+    fi
     echo "Deleted branch $branch (was $(git rev-parse --short "$tip"))."
   fi
 done <<<"$pending"

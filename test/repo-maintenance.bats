@@ -158,18 +158,6 @@ previewed() {
   [[ "$(git config branch.merged.merge)" == refs/heads/finished ]]
 }
 
-@test "A renamed branch keeps its stash without protecting unrelated branches at the same commit" {
-  cd "$repo" || return 1
-  git switch -qc original origin/finished
-  touch draft
-  git stash push -qu -m draft
-  git branch -m renamed
-  git switch -q main
-  git prune-branches
-  branches . later main renamed
-  run ! git config --get branch.merged.remote
-}
-
 @test "Cleanup protects local-only, live, checked-out and stashed branches and local tags" {
   cd "$repo" || return 1
   git branch local-only
@@ -190,6 +178,7 @@ previewed() {
   git tag local-tag
   git prune-branches
   branches . busy desktop later live local-only main named other unnamed
+  run ! git config --get branch.merged.remote
   [[ "$(git tag --list)" == local-tag && "$(git rev-parse later)" == "$later" ]]
   run -0 "$maintain"
   grep -q 'later.*gone' <<<"$output"
@@ -213,16 +202,6 @@ previewed() {
   git -C detached commit -qm unpublished --allow-empty
   run -0 "$maintain" --root detached
   [[ "$output" == *detached*"$(git -C detached rev-parse --short HEAD)"* ]]
-}
-
-@test "Recursive status includes separate Git directories but not linked worktrees" {
-  git clone -q --separate-git-dir="$PWD/metadata" "$BATS_FILE_TMPDIR/origin" projects/separate
-  git -C projects/separate branch local-only
-  git -C projects/separate worktree add -q --detach ../linked
-  touch projects/linked/draft
-  ln -s separate projects/alias
-  run -0 "$maintain" status --recursive --root projects
-  [[ "$output" == *'2 of 2'* && "$output" == *'local-only'* ]]
 }
 
 @test "An invalid nested checkout cannot redirect pruning to its parent" {

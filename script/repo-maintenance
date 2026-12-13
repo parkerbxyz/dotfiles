@@ -8,37 +8,27 @@ usage() {
   echo "  status (default)  Report file counts, branch tracking and stashes. Read-only."
   echo "  prune             Run git prune-branches in each selected repository."
   echo "  --root DIR        Start in DIR instead of the current directory."
-  echo "  --recursive       Scan nested clones, skipping symlinks and linked worktrees."
+  echo "  --recursive       Scan clones with a .git directory, without following symlinks."
   echo "  -n, --dry-run     Preview pruning using cached refs. GitHub may still be queried."
   echo
   echo "A branch with no upstream may still have been pushed."
-  echo "Recursive status also inspects submodules and separate Git directories;"
-  echo "recursive pruning only visits clones with a .git directory."
+  echo "Use --root directly for a submodule, linked worktree or separate Git directory."
   echo "Recursive pruning continues after errors and exits nonzero if any repo failed."
   echo "Run git prune-branches -h for deletion rules and safeguards."
   exit "$1"
 }
 
 checkouts() {
-  local path dir
   if [[ -z "$recursive" ]]; then
     printf '.\0'
   else
-    find . -name .git ! -type l -prune -print0 |
-      while IFS= read -r -d '' path; do
-        if [[ ! -d "$path" ]]; then
-          # Inspect gitfiles, but don't widen the scope of recursive deletion.
-          [[ "$action" != prune && -f "$path" ]] || continue
-          dir="$(git -C "${path%/.git}" rev-parse --absolute-git-dir)" || return 1
-          [[ ! -f "$dir/commondir" ]] || continue
-        fi
-        printf '%s\0' "${path%/.git}"
-      done
+    find . -type d -name .git -prune -print0 |
+      while IFS= read -r -d '' path; do printf '%s\0' "${path%/.git}"; done
   fi
 }
 
 inspect() {
-  local repo label state containing
+  local repo label state
   while IFS= read -r -d '' repo; do
     label="${repo#./}"
     if [[ "$repo" == . ]]; then
@@ -49,10 +39,7 @@ inspect() {
     state="$(git -C "$repo" status --porcelain=v2 --branch --show-stash --no-ahead-behind --untracked-files=all)" || return
     printf 'repo %s\n%s\n' "$label" "$state"
     if [[ "$state"$'\n' == *$'\n# branch.head (detached)\n'* ]]; then
-      containing="$(git -C "$repo" for-each-ref --contains=HEAD --count=1 --format='%(refname)' refs/heads refs/remotes)" || return
-      if [[ -z "$containing" ]]; then
-        git -C "$repo" log -1 --format='branch (detached) %h [no upstream]' || return
-      fi
+      git -C "$repo" log -1 --format='branch (detached) %h [no upstream]' HEAD --not --branches --remotes || return
     fi
     git -C "$repo" for-each-ref refs/heads \
       --format='branch %(refname:lstrip=2) %(if)%(upstream)%(then)%(upstream:track)%(else)[no upstream]%(end)' || return
