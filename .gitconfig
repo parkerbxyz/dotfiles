@@ -48,39 +48,5 @@
 	recent-branches = "!f() { git for-each-ref refs/heads --count=10 --sort=-committerdate --format='%(HEAD) %(if)%(HEAD)%(then)%(color:green)%(else)%(color:default)%(end)%(refname:short)%(color:reset)|%(objectname:short) %(upstream:track)|%(subject)|%(committerdate:relative)|%(authorname)' --color=always | column -ts'|'; }; f"
 	# Find commit that deleted a given file
 	find-deleted-file = log --full-history --no-merges -1 --
-	# List local branches without asterisk (great for use in scripts)
-	branch-list = "!f() { git branch $@ --format='%(refname:short)'; }; f"
-	# Compare with the fetched default branch, not a potentially stale local copy.
-	# A literal --exclude also matches subdirectories. [h] forces a full glob match.
-	branch-list-merged = "!f() { \
-		base=$(git default) && [ -n \"$base\" ] || return 1; \
-		git for-each-ref --merged=\"refs/remotes/origin/$base\" --exclude=\"refs/[h]eads/$base\" --omit-empty \
-			--format='%(if)%(worktreepath)%(then)%(else)%(refname:lstrip=2)%(end)' refs/heads; \
-	}; f"
-	# Protect both branches if Git and GitHub Desktop name different ones.
-	branch-list-stash = "!f() { \
-		stashes=$(git stash list --format=%gs) || return 1; \
-		printf '%s\\n' \"$stashes\" | awk -F: '{ \
-			branch = $1; \
-			if (NF > 1 && sub(/^(WIP on|On) /, \"\", branch)) print branch; \
-			else branch = \"\"; \
-			if (sub(/^.*!!GitHub_Desktop</, \"\") && sub(/>$/, \"\") && $0 != branch) print; \
-		}'; \
-	}; f"
-	# List local branches without stashed changes
-	branch-list-no-stash = "!f() { \
-		branches=$(git for-each-ref --format='%(refname:lstrip=2)' refs/heads) || return 1; \
-		stashes=$(git branch-list-stash) || return 1; \
-		[ -n \"$branches\" ] || return 0; \
-		printf '%s\\n' \"$branches\" | grep -Fvx -- \"$stashes\" || [ $? = 1 ]; \
-	}; f"
-	# Check the status of all local branches
-	branch-list-status = "!f() { \
-		rows=$(git for-each-ref refs/heads --sort=-committerdate --format='%(HEAD) %(refname:short)|%(objectname:short) %(upstream:track)|%(upstream:remotename)') || return 1; \
-		printf '%s\\n' \"$rows\" | column -ts'|'; \
-	}; f"
-	# List branches with a missing upstream, excluding checked-out branches.
-	branch-list-gone = "!LC_ALL=C git for-each-ref --omit-empty \
-		--format='%(if:equals=[gone])%(upstream:track)%(then)%(if)%(worktreepath)%(then)%(else)%(refname:lstrip=2)%(end)%(end)' refs/heads"
 	# List unmerged commits for a given branch (defaults to current branch if no branch is specified)
 	unmerged-commits = "!f() { DEFAULT=$(git default); CURRENT=$(git branch --show-current); git log --oneline --no-merges ${1-$CURRENT} ^$DEFAULT; }; f"

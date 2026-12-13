@@ -1,6 +1,3 @@
-# Configure Homebrew shell environment
-test -x /opt/homebrew/bin/brew && /opt/homebrew/bin/brew shellenv | source
-
 if status is-interactive
     # Commands to run in interactive sessions
 
@@ -25,3 +22,6 @@ end
 
 # Set default editor
 set -gx EDITOR "code --wait"
+
+# Configure Homebrew shell environment
+test -x /opt/homebrew/bin/brew && /opt/homebrew/bin/brew shellenv | source
