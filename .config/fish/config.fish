@@ -1,16 +1,7 @@
-set -l _brew
-if test -x /opt/homebrew/bin/brew
-    set _brew /opt/homebrew/bin/brew
-else if test -x /usr/local/bin/brew
-    set _brew /usr/local/bin/brew
-end
-if test -n "$_brew"
-    if test -z "$HOMEBREW_PREFIX"
-        $_brew shellenv fish | source
-    else if status is-login; or not contains -- "$HOMEBREW_PREFIX/bin" $PATH; or not contains -- "$HOMEBREW_PREFIX/sbin" $PATH
-        # Restore Homebrew ahead of system paths on macOS login shells or restricted PATHs.
-        fish_add_path --global --move --path "$HOMEBREW_PREFIX/bin" "$HOMEBREW_PREFIX/sbin"
-    end
+if test -n "$HOMEBREW_PREFIX"
+    status is-login && fish_add_path --global --move --path "$HOMEBREW_PREFIX/bin" "$HOMEBREW_PREFIX/sbin"
+else if test -x /opt/homebrew/bin/brew
+    /opt/homebrew/bin/brew shellenv fish | source
 end
 
 set -gx EDITOR "code --wait"
