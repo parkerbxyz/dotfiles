@@ -19,6 +19,19 @@ has_stash() {
   return 1
 }
 
+# A rebase or bisect can temporarily detach a worktree from its branch.
+in_use() {
+  local dir file
+  for dir in "$common" "$common"/worktrees/*; do
+    for file in "$dir"/{BISECT_START,rebase-apply/head-name,rebase-merge/head-name,rebase-merge/update-refs}; do
+      [[ -f "$file" ]] || continue
+      grep -Fxq -e "$1" -e "refs/heads/$1" "$file" && return 0
+      [[ $? == 1 ]] || exit 1
+    done
+  done
+  return 1
+}
+
 merged_pr() {
   local tip="$1" origin repo pulls head target merge
   origin="$(git config --get remote.origin.url)" || return 1
@@ -95,6 +108,7 @@ fi
 base="${ref#refs/remotes/origin/}"
 pending="$(candidates refs/heads)"
 [[ -n "$pending" ]] || exit 0
+common="$(git rev-parse --git-common-dir)"
 stashes="$(git stash list --format=%gs)"
 while read -r branch tip upstream; do
   [[ "$branch" != "$base" ]] || continue
@@ -109,11 +123,22 @@ while read -r branch tip upstream; do
   # A GitHub lookup can take time. Check for new work before deleting.
   stashes="$(git stash list --format=%gs)"
   has_stash "$branch" && continue
+  # Stash subjects retain the old name after a branch rename.
+  if [[ -n "$stashes" ]]; then
+    renames="$(git reflog show --format=%gs --grep-reflog='^Branch: renamed refs/heads/' "refs/heads/$branch")"
+    while read -r _ _ old _; do
+      if [[ -n "$old" ]] && has_stash "${old#refs/heads/}"; then continue 2; fi
+    done <<<"$renames"
+  fi
+  in_use "$branch" && continue
   current="$(candidates "refs/heads/$branch")"
   [[ "$current" == "$branch $tip $upstream" ]] || continue
   if [[ -n "$preview" ]]; then
     echo "Would delete (gone): $branch"
   else
-    git branch -D -- "$branch"
+    # Compare and delete under Git's ref lock. Never delete a newer tip.
+    git update-ref --no-deref -d "refs/heads/$branch" "$tip"
+    git config --local --remove-section "branch.$branch"
+    echo "Deleted branch $branch (was $(git rev-parse --short "$tip"))."
   fi
 done <<<"$pending"
