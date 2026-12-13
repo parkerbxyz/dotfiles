@@ -29,10 +29,15 @@
 	# Keep the machine-specific [maintenance] section out of commits (see .gitattributes)
 	clean = "sed '/^\\[maintenance\\]/,/^\\[/{ /^\\[maintenance\\]/d; /^\\[/!d; }'"
 [alias]
-	# Retrieve the default branch (helper alias)
-	default = "!f() { git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || { git remote set-head origin --auto &>/dev/null && git symbolic-ref --short refs/remotes/origin/HEAD; }; }; f | sed 's@^origin/@@'"
-	# Prune remote-tracking branches that no longer exist on the remote and delete all branches without stashed changes that have been merged into the default branch
-	prune-branches = "!f() { git fetch --prune; (git branch-list-merged; git branch-list-no-stash) | sort | uniq -d | grep -v \"$(git branch --show-current)\" | xargs git branch -d; }; f"
+	# Ask origin for the default branch only if it's missing locally.
+	# Override followRemoteHEAD for set-head so Git won't change "always" to "warn".
+	default = "!f() { \
+		if ! ref=$(git symbolic-ref -q refs/remotes/origin/HEAD); then \
+			git -c remote.origin.followRemoteHEAD=never remote set-head origin --auto >/dev/null || return 1; \
+			ref=$(git symbolic-ref refs/remotes/origin/HEAD) || return 1; \
+		fi; \
+		printf '%s\\n' \"${ref#refs/remotes/origin/}\"; \
+	}; f"
 	# Sync your fork with the upstream repository
 	sync-fork = "!f() { DEFAULT=$(git default); git fetch upstream && git switch ${1-$DEFAULT} && git merge upstream/${1-$DEFAULT} && git push; }; f"
 	# Merge the latest changes from the default branch into the current branch
@@ -45,17 +50,37 @@
 	find-deleted-file = log --full-history --no-merges -1 --
 	# List local branches without asterisk (great for use in scripts)
 	branch-list = "!f() { git branch $@ --format='%(refname:short)'; }; f"
-	# List local branches that have been merged with the default branch (excluding the default branch)
-	branch-list-merged = "!f() { DEFAULT=$(git default); git branch-list --merged $DEFAULT | grep -v \"$DEFAULT\"; }; f"
-	# List branches with stashed changes
-	branch-list-stash = "!f() { git stash list | awk -F 'WIP on |!!GitHub_Desktop<' '{print $2}' | awk -F ':|>' '{print $1}'; }; f"
+	# Compare with the fetched default branch, not a potentially stale local copy.
+	# A literal --exclude also matches subdirectories. [h] forces a full glob match.
+	branch-list-merged = "!f() { \
+		base=$(git default) && [ -n \"$base\" ] || return 1; \
+		git for-each-ref --merged=\"refs/remotes/origin/$base\" --exclude=\"refs/[h]eads/$base\" --omit-empty \
+			--format='%(if)%(worktreepath)%(then)%(else)%(refname:lstrip=2)%(end)' refs/heads; \
+	}; f"
+	# Protect both branches if Git and GitHub Desktop name different ones.
+	branch-list-stash = "!f() { \
+		stashes=$(git stash list --format=%gs) || return 1; \
+		printf '%s\\n' \"$stashes\" | awk -F: '{ \
+			branch = $1; \
+			if (NF > 1 && sub(/^(WIP on|On) /, \"\", branch)) print branch; \
+			else branch = \"\"; \
+			if (sub(/^.*!!GitHub_Desktop</, \"\") && sub(/>$/, \"\") && $0 != branch) print; \
+		}'; \
+	}; f"
 	# List local branches without stashed changes
-	branch-list-no-stash = "!f() { (git branch-list; git branch-list-stash) | sort | uniq -u; }; f"
+	branch-list-no-stash = "!f() { \
+		branches=$(git for-each-ref --format='%(refname:lstrip=2)' refs/heads) || return 1; \
+		stashes=$(git branch-list-stash) || return 1; \
+		[ -n \"$branches\" ] || return 0; \
+		printf '%s\\n' \"$branches\" | grep -Fvx -- \"$stashes\" || [ $? = 1 ]; \
+	}; f"
 	# Check the status of all local branches
-	branch-list-status = "!f() { git for-each-ref refs/heads --sort=-committerdate --format='%(HEAD) %(refname:short)|%(objectname:short) %(upstream:track)|%(upstream:remotename)' | column -ts'|'; }; f"
-	# List local branches that have been deleted from the remote
-	branch-list-gone = "!f() { git branch-list-status | grep 'gone]' | grep -Fv '*' | awk '{print $1}'; }; f"
+	branch-list-status = "!f() { \
+		rows=$(git for-each-ref refs/heads --sort=-committerdate --format='%(HEAD) %(refname:short)|%(objectname:short) %(upstream:track)|%(upstream:remotename)') || return 1; \
+		printf '%s\\n' \"$rows\" | column -ts'|'; \
+	}; f"
+	# List branches with a missing upstream, excluding checked-out branches.
+	branch-list-gone = "!LC_ALL=C git for-each-ref --omit-empty \
+		--format='%(if:equals=[gone])%(upstream:track)%(then)%(if)%(worktreepath)%(then)%(else)%(refname:lstrip=2)%(end)%(end)' refs/heads"
 	# List unmerged commits for a given branch (defaults to current branch if no branch is specified)
 	unmerged-commits = "!f() { DEFAULT=$(git default); CURRENT=$(git branch --show-current); git log --oneline --no-merges ${1-$CURRENT} ^$DEFAULT; }; f"
-	# Prune local branches that have been deleted from the remote (including branches with unmerged commits)
-	prune-gone-branches = "!f() { DEFAULT=$(git default); git branch-list-gone | grep -v \"$DEFAULT\" | xargs git branch -D; }; f"

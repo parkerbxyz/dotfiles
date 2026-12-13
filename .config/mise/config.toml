@@ -3,6 +3,14 @@
 
 min_version = "2026.12.5"
 
+# Git discovers custom commands on PATH, including in Codespaces.
+[env]
+_.path = ["~/.local/bin"]
+
+[dotfiles."~/.local/bin/git-prune-branches"]
+source = "../../script/git-prune-branches"
+relative = true
+
 # --- GitHub ------------------------------------------------------------------
 
 [bootstrap.plugins]

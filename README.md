@@ -100,4 +100,22 @@ On macOS with mise active, `brew bundle --global` uses [this Brewfile](Brewfile)
   ~/.dotfiles/script/bootstrap
   ```
 
+- To find unfinished work, run [repo-maintenance](script/repo-maintenance) in a repository. The read-only `status` report starts with how many repos need attention. It lists those repos alphabetically, with one line per branch for changed files (including untracked files) and upstream status, followed by any stashes. A branch with no upstream may still have been pushed.
+
+  ```sh
+  ~/.dotfiles/script/repo-maintenance
+  ~/.dotfiles/script/repo-maintenance status --recursive --root ~/github.com
+  ~/.dotfiles/script/repo-maintenance prune --recursive -n
+  ```
+
+  Use `--root DIR` to choose another checkout. Only `--recursive` scans nested clones. It skips linked worktrees and uses each clone's own index.
+
+- To preview cleanup in one repo, run [`git prune-branches -n`](script/git-prune-branches). The [mise config](.config/mise/config.toml) puts this command on your PATH. You can also run `~/.dotfiles/script/repo-maintenance prune -n` without mise. Both use the same script.
+
+  Omit `-n` (`--dry-run`) to fetch and delete only local branches whose upstream is gone from `origin` **and** whose work reached the default branch. Previews use cached refs, so results can differ. Both modes skip dirty checkouts and keep the default branch, branches with stashes, and branches checked out in any worktree.
+
+  For squash merges, both modes may query GitHub CLI. Cleanup keeps the branch unless its tip matches the merged PR's final commit and the merge landed on the default branch.
+
+  If pruning fails in one repo, a recursive sweep continues and exits nonzero.
+
 See the [docs](docs/) directory for additional documentation.
