@@ -78,6 +78,14 @@ On macOS with mise active, `brew bundle --global` uses [this Brewfile](Brewfile)
 
   If more than one 1Password account is signed in, run `op signin` first to pick your personal account.
 
+- To discover macOS preference keys to add to [`config.macos.toml`](.config/mise/config.macos.toml), run [PrefWatch](https://github.com/Gill0o/PrefWatch) while toggling the setting:
+
+  ```sh
+  prefwatch --no-console
+  ```
+
+  Leave off `--no-console` to view changes in Console.app, pass a domain (such as `prefwatch com.apple.finder`) to watch one app, or run `sudo (which prefwatch)` in fish (`sudo $(which prefwatch)` in bash/zsh) for system-wide preferences.
+
 - To check for drift in mise:
 
   ```sh
