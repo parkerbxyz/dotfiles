@@ -24,9 +24,7 @@ if status is-interactive
     command -q starship && starship init fish --print-full-init | source
 
     # 1Password CLI completions (Homebrew installs these automatically on macOS)
-    if command -q op; and not path filter -q -f $fish_complete_path/op.fish
-        op completion fish | source
-    end
+    command -q op && not path filter -q -f $fish_complete_path/op.fish && op completion fish | source
 
     # zoxide (https://github.com/ajeetdsouza/zoxide)
     command -q zoxide && zoxide init fish | source
