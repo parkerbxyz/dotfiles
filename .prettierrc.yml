@@ -1,4 +1,0 @@
-overrides:
-  - files: "*.y{a,}ml"
-    options:
-      singleQuote: true
