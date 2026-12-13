@@ -9,8 +9,6 @@ _brew_prefix="${HOMEBREW_PREFIX:-}"
 if [[ -z "$_brew_prefix" ]]; then
   if [[ -x /opt/homebrew/bin/brew ]]; then
     _brew_prefix="/opt/homebrew"
-  elif [[ -x /usr/local/bin/brew ]]; then
-    _brew_prefix="/usr/local"
   elif (( $+commands[brew] )); then
     _brew_prefix="$(brew --prefix)"
   fi

@@ -19,7 +19,6 @@ main() {
 
   step "Homebrew"
   local brew_path=/opt/homebrew/bin/brew
-  [[ "$(uname -m)" == "arm64" ]] || brew_path=/usr/local/bin/brew
   if [[ ! -x "${brew_path}" ]]; then
     # The installer also installs the Xcode Command Line Tools, and git with them, without a
     # dialog. Run non-interactively, it needs sudo already granted, and the download can

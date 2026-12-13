@@ -19,7 +19,7 @@
 # @raycast.authorURL https://raycast.com/cheshire137
 
 set -euo pipefail
-PATH="${PATH}:/opt/homebrew/bin:/usr/local/bin"
+PATH="${PATH}:/opt/homebrew/bin"
 
 description="$(llm -m github/gpt-4o-mini "Describe this image. Avoid using square brackets, parentheses, or double quotes in your response. You can use single quotes." -a "$1")"
 [[ -n "${description}" ]]

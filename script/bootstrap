@@ -58,7 +58,6 @@ caffeinate -s -w "$$" &
 
 step "Homebrew"
 brew_path="/opt/homebrew/bin/brew"
-[[ "$(uname -m)" == "arm64" ]] || brew_path="/usr/local/bin/brew"
 if [[ ! -x "${brew_path}" ]]; then
   ask_for_sudo
   # The installer also installs the Xcode Command Line Tools if they're missing.
