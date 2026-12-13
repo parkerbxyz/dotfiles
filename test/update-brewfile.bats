@@ -4,7 +4,7 @@ setup() {
   bats_require_minimum_version 1.5.0
   cd "$BATS_TEST_TMPDIR" || return 1
   mkdir script
-  cp "$BATS_TEST_DIRNAME/update-brewfile" script/
+  cp "$BATS_TEST_DIRNAME/../script/update-brewfile" script/
   echo 'brew "existing"' >Brewfile
   export PATH=/usr/bin:/bin
   export -f mas code brew

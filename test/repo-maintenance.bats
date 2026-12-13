@@ -61,9 +61,10 @@ setup() {
   bats_require_minimum_version 1.5.0
   isolate "$BATS_TEST_TMPDIR"
   unset NEW_WORK
-  export PATH="$BATS_TEST_DIRNAME:$PATH"
+  local scripts="$BATS_TEST_DIRNAME/../script"
+  export PATH="$scripts:$PATH"
   export -f gh
-  maintain="$BATS_TEST_DIRNAME/repo-maintenance"
+  maintain="$scripts/repo-maintenance"
   repo="projects/work in progress"
   mkdir projects
   cp -R "$BATS_FILE_TMPDIR/template" "$repo"

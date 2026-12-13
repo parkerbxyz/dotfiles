@@ -46,6 +46,7 @@ exclude = [
   "/fnox.toml",
   "/script",
   "/terminal",
+  "/test",
 ]
 
 # One link for all of ~/.config, so files apps create there land in the repo.
