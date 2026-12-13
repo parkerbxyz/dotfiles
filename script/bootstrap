@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Set up this Mac from ~/.dotfiles. Safe to re-run.
-# Pass --yes to apply without asking first.
+# Pass --yes to skip the preview and apply without asking.
 
 set -euo pipefail
 
@@ -58,7 +58,6 @@ caffeinate -s -w "$$" &
 
 step "Homebrew"
 brew_path="/opt/homebrew/bin/brew"
-[[ "$(uname -m)" == "arm64" ]] || brew_path="/usr/local/bin/brew"
 if [[ ! -x "${brew_path}" ]]; then
   ask_for_sudo
   # The installer also installs the Xcode Command Line Tools if they're missing.
@@ -102,47 +101,53 @@ fi
 DOTFILES_BACKUP_DIR="$(dotfiles_backup_dir)"
 DOTFILES_IN_THE_WAY="$(dotfiles_in_the_way)"
 export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
-# mise asks before some parts but not others (the Brewfile hook just runs), and without
-# a terminal it asks nothing, so preview the whole run and ask once here. A repository
-# with local changes is left as it is, rather than stopping the run.
-preview_flags=(--dry-run --skip-dirty)
-if [[ -n "${DOTFILES_IN_THE_WAY}" ]]; then
-  note "Applying moves these to ${DOTFILES_BACKUP_DIR}:"
-  printf '%s\n' "${DOTFILES_IN_THE_WAY}" | sed 's|^|    ~/|'
-  if grep -qx '.config' <<<"${DOTFILES_IN_THE_WAY}"; then
-    note "App settings in ~/.config that this repo doesn't have are copied into it first."
-  fi
-  # Until they're moved, previewing the dotfiles would stop at them.
-  preview_flags+=(--skip dotfiles)
-elif grep -Eq '"state": *"missing"' <<<"$(mise bootstrap repos status --json 2>/dev/null)"; then
-  # Links into a repository that isn't cloned yet can't be previewed until it is.
-  note "The dotfile links are checked once the repositories they need are cloned."
-  preview_flags+=(--skip dotfiles)
-fi
-gh_list_status=0
-gh extension list >/dev/null 2>&1 || gh_list_status=$?
-if [[ "${gh_list_status}" -eq 4 ]]; then
-  # The gh package plugin runs `gh extension list`, which exits 4 until GitHub is signed in.
-  note "The GitHub CLI extensions are checked once you're signed in to GitHub."
-  preview_flags+=(--skip packages)
-fi
-# The preview shows the Brewfile hook only as a command, so list what it would install.
-# That check can take half a minute on a first run, so it runs alongside the preview.
 BREWFILE_STATUS_FILE="$(mktemp)"
-brew bundle check --verbose --file "${DOTFILES}/Brewfile" \
-  >"${BREWFILE_STATUS_FILE}" 2>&1 &
-brewfile_check=$!
-trap 'kill "${brewfile_check}" 2>/dev/null || true; rm "${BREWFILE_STATUS_FILE}"' EXIT
-if ! mise bootstrap "${preview_flags[@]}"; then
-  note "mise bootstrap can't apply this config (see above). Fix that and run this again."
-  exit 1
-fi
-brewfile_status="satisfied"
-wait "${brewfile_check}" || brewfile_status="missing"
-# Applying runs the install, so leave out brew's advice to run it.
-sed '/^Satisfy missing dependencies/d' "${BREWFILE_STATUS_FILE}"
+brewfile_check=""
+trap '[[ -n "${brewfile_check}" ]] && kill "${brewfile_check}" 2>/dev/null || true; rm -f "${BREWFILE_STATUS_FILE}"' EXIT
+brewfile_status="unchecked"
 if [[ -z "${ASSUME_YES}" ]]; then
-  # App Store apps install or update only when signed in, which mas can't check.
+  # mise asks before some parts but not others (the Brewfile hook just runs), and without
+  # a terminal it asks nothing, so preview the whole run and ask once here. A repository
+  # with local changes is left as it is, rather than stopping the run.
+  preview_flags=(--dry-run --skip-dirty)
+  if [[ -n "${DOTFILES_IN_THE_WAY}" ]]; then
+    note "Applying moves these to ${DOTFILES_BACKUP_DIR}:"
+    printf '%s\n' "${DOTFILES_IN_THE_WAY}" | sed 's|^|    ~/|'
+    if grep -qx '.config' <<<"${DOTFILES_IN_THE_WAY}"; then
+      note "App settings in ~/.config that this repo doesn't have are copied into it first."
+    fi
+    # Until they're moved, previewing the dotfiles would stop at them.
+    preview_flags+=(--skip dotfiles)
+  elif grep -Eq '"state": *"missing"' <<<"$(mise bootstrap repos status --json 2>/dev/null)"; then
+    # Links into a repository that isn't cloned yet can't be previewed until it is.
+    note "The dotfile links are checked once the repositories they need are cloned."
+    preview_flags+=(--skip dotfiles)
+  fi
+  gh_list_status=0
+  gh extension list >/dev/null 2>&1 || gh_list_status=$?
+  if [[ "${gh_list_status}" -eq 4 ]]; then
+    # The gh package plugin runs `gh extension list`, which exits 4 until GitHub is signed in.
+    note "The GitHub CLI extensions are checked once you're signed in to GitHub."
+    preview_flags+=(--skip packages)
+  fi
+  # The preview shows the Brewfile hook only as a command, so list what it would install.
+  # That check can take half a minute on a first run, so it runs alongside the preview.
+  brew bundle check --verbose --no-upgrade --file "${DOTFILES}/Brewfile" \
+    >"${BREWFILE_STATUS_FILE}" 2>&1 &
+  brewfile_check=$!
+  if ! mise bootstrap "${preview_flags[@]}"; then
+    note "mise bootstrap can't apply this config (see above). Fix that and run this again."
+    exit 1
+  fi
+  if wait "${brewfile_check}"; then
+    brewfile_status="satisfied"
+  else
+    brewfile_status="missing"
+  fi
+  brewfile_check=""
+  # Applying runs the install, so leave out brew's advice to run it.
+  sed '/^Satisfy missing dependencies/d' "${BREWFILE_STATUS_FILE}"
+  # App Store apps install only when signed in, which mas can't check.
   if grep -q '^→ App ' "${BREWFILE_STATUS_FILE}"; then
     note "Sign in to the App Store if you aren't already."
   fi

@@ -64,7 +64,6 @@ cask "copilot-cli"             # Brings the power of Copilot coding agent direct
 cask "cryptomator"             # Multi-platform client-side cloud file encryption tool
 cask "discord"                 # Voice and text chat software
 cask "elgato-control-center"   # Control your Elgato key lights
-cask "finicky"                 # Utility for customizing which browser to start
 cask "font-monaspace"          # Five monospaced coding families with matching character widths
 cask "ghostty"                 # Terminal emulator that uses platform-native UI and GPU acceleration
 cask "github"                  # Desktop client for GitHub repositories

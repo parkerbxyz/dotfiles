@@ -18,4 +18,9 @@
 # @raycast.author cheshire137
 # @raycast.authorURL https://raycast.com/cheshire137
 
-"$(brew --prefix)/bin/llm" -m github/gpt-4o-mini "Describe this image. Avoid using square brackets, parentheses, or double quotes in your response. You can use single quotes." -a "$1" | pbcopy
+set -euo pipefail
+PATH="${PATH}:/opt/homebrew/bin"
+
+description="$(llm -m github/gpt-4o-mini "Describe this image. Avoid using square brackets, parentheses, or double quotes in your response. You can use single quotes." -a "$1")"
+[[ -n "${description}" ]]
+printf '%s' "${description}" | pbcopy
