@@ -7,12 +7,16 @@ set -euo pipefail
 # Use the dotfiles Brewfile even when bootstrap runs from another project.
 export HOMEBREW_BUNDLE_FILE="${HOME}/.dotfiles/Brewfile"
 
+brewfile_status=""
 if [[ -n "${BREWFILE_STATUS_FILE:-}" ]]; then
-  read -r brewfile_status <"${BREWFILE_STATUS_FILE}"
-  [[ "${brewfile_status}" == "satisfied" ]] && exit 0
-elif brew bundle check --no-upgrade >/dev/null 2>&1; then
-  exit 0
+  read -r brewfile_status <"${BREWFILE_STATUS_FILE}" || true
 fi
+
+case "${brewfile_status}" in
+  satisfied) exit 0 ;;
+  missing) ;;
+  *) brew bundle check --no-upgrade >/dev/null 2>&1 && exit 0 ;;
+esac
 
 if ! brew bundle install --no-upgrade; then
   echo "Some Brewfile items failed. For App Store apps, sign in and retry." >&2

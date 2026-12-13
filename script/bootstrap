@@ -104,7 +104,7 @@ export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
 BREWFILE_STATUS_FILE="$(mktemp)"
 brewfile_check=""
 trap '[[ -n "${brewfile_check}" ]] && kill "${brewfile_check}" 2>/dev/null || true; rm -f "${BREWFILE_STATUS_FILE}"' EXIT
-brewfile_status="missing"
+brewfile_status="unchecked"
 if [[ -z "${ASSUME_YES}" ]]; then
   # mise asks before some parts but not others (the Brewfile hook just runs), and without
   # a terminal it asks nothing, so preview the whole run and ask once here. A repository
@@ -141,6 +141,8 @@ if [[ -z "${ASSUME_YES}" ]]; then
   fi
   if wait "${brewfile_check}"; then
     brewfile_status="satisfied"
+  else
+    brewfile_status="missing"
   fi
   brewfile_check=""
   # Applying runs the install, so leave out brew's advice to run it.
