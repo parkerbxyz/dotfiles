@@ -14,9 +14,6 @@
   "[javascript][typescript][json][jsonc][yaml]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
-  "[jsonc]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
-  },
   "[liquid]": {
     "editor.foldingStrategy": "indentation",
     "editor.unicodeHighlight.allowedCharacters": {
@@ -69,7 +66,6 @@
     "https://learn.microsoft.com": true,
     "https://modelcontextprotocol.io": true
   },
-  "deno.codeLens.test": true,
   "diffEditor.diffAlgorithm": "advanced",
   "diffEditor.ignoreTrimWhitespace": false,
   "diffEditor.renderSideBySide": false,
@@ -145,11 +141,6 @@
   },
   "indentRainbow.indicatorStyle": "light",
   "javascript.updateImportsOnFileMove.enabled": "always",
-  "ltex.additionalRules.enablePickyRules": true,
-  "ltex.hiddenFalsePositives": {
-    "en": ["COMMA_PARENTHESIS_WHITESPACE"]
-  },
-  "ltex.languageToolHttpServerUri": "http://localhost:8081",
   "markdown.extension.orderedList.marker": "one",
   "markdown.extension.toc.levels": "2..3",
   "markdown.extension.toc.updateOnSave": false,

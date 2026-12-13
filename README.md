@@ -32,7 +32,7 @@ Or do the same by hand:
 
 `script/bootstrap` installs Homebrew, [mise](https://mise.jdx.dev) and the GitHub CLI (or updates Homebrew's mise if it's too old for this config), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), sign in to the GitHub CLI, link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, and check FileVault and the screen lock. [`config.toml`](.config/mise/config.toml) has what every machine gets, and [`config.macos.toml`](.config/mise/config.macos.toml) the macOS setup.
 
-After those installs, it shows what `mise bootstrap` would do and asks before changing anything else; `--yes` skips the question. If a Brewfile item fails to install, setup continues but exits with an error at the end.
+After those installs, the script previews `mise bootstrap` and asks for confirmation; passing `--yes` skips both. If a Brewfile item fails to install, setup continues but exits with an error at the end.
 
 Right before the dotfiles are linked, app settings in an existing `~/.config` folder that the repo doesn't have are copied into the repo (if any can't be, it stops there), then real files where dotfile links go, such as that folder, are moved to `~/.pre-dotfiles-<time>`. It's safe to run again at any time.
 

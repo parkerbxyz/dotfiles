@@ -1,8 +1,4 @@
-# The following overrides are for StandardJS compatibility
 overrides:
-  - files: "*.json"
-    options:
-      trailingComma: 'all'
   - files: "*.y{a,}ml"
     options:
       singleQuote: true

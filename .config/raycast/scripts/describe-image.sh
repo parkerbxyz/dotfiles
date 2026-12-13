@@ -18,4 +18,23 @@
 # @raycast.author cheshire137
 # @raycast.authorURL https://raycast.com/cheshire137
 
-"$(brew --prefix)/bin/llm" -m github/gpt-4o-mini "Describe this image. Avoid using square brackets, parentheses, or double quotes in your response. You can use single quotes." -a "$1" | pbcopy
+set -euo pipefail
+
+if ! llm_bin="$(command -v llm 2>/dev/null)"; then
+  if [[ -x /opt/homebrew/bin/llm ]]; then
+    llm_bin="/opt/homebrew/bin/llm"
+  elif [[ -x /usr/local/bin/llm ]]; then
+    llm_bin="/usr/local/bin/llm"
+  else
+    echo "llm is not installed." >&2
+    exit 1
+  fi
+fi
+
+description="$("${llm_bin}" -m github/gpt-4o-mini "Describe this image. Avoid using square brackets, parentheses, or double quotes in your response. You can use single quotes." -a "$1")"
+if [[ -z "${description}" ]]; then
+  echo "llm returned an empty description." >&2
+  exit 1
+fi
+
+printf '%s' "${description}" | pbcopy

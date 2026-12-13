@@ -2,16 +2,24 @@
 # Executes commands at the start of an interactive session.
 #
 
-export PATH="/opt/homebrew/bin:$PATH"
+typeset -U path fpath
 
-## Operating system-specific variables
-case "$OSTYPE" in
-"darwin"*) : $(brew --prefix) ;; # macOS
-"linux"*) : "/usr" ;;            # Linux
-*) : exit 1 ;;
-esac
-# Set the variable from the case statement
-PREFIX="$_"
+# Resolve Homebrew prefix without spawning `brew --prefix`
+_brew_prefix="${HOMEBREW_PREFIX:-}"
+if [[ -z "$_brew_prefix" ]]; then
+  if [[ -x /opt/homebrew/bin/brew ]]; then
+    _brew_prefix="/opt/homebrew"
+  elif [[ -x /usr/local/bin/brew ]]; then
+    _brew_prefix="/usr/local"
+  elif (( $+commands[brew] )); then
+    _brew_prefix="$(brew --prefix)"
+  fi
+fi
+
+if [[ -n "$_brew_prefix" ]]; then
+  path=("$_brew_prefix/bin" "$_brew_prefix/sbin" $path)
+  fpath=("$_brew_prefix/share/zsh/site-functions" $fpath)
+fi
 
 # Try to correct the spelling of commands
 setopt correct
@@ -19,19 +27,8 @@ setopt correct
 # Smartcase tab completion
 zstyle ':completion:*' matcher-list 'm:{[:lower:]}={[:upper:]}'
 
-# zsh-syntax-highlighting (https://github.com/zsh-users/zsh-syntax-highlighting)
-ZSH_SYNTAX_HIGHLIGHTING="$PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
-if test -f "$ZSH_SYNTAX_HIGHLIGHTING"; then
-  source "$ZSH_SYNTAX_HIGHLIGHTING"
-fi
-
-# zsh-autosuggestions (https://github.com/zsh-users/zsh-autosuggestions)
-ZSH_AUTOSUGGESTIONS="$PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
-if test -f "$ZSH_AUTOSUGGESTIONS"; then
-  source "$ZSH_AUTOSUGGESTIONS"
-  ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
-  ZSH_AUTOSUGGEST_HISTORY_IGNORE="git *|cd *"
-fi
+# Enable the default zsh completions
+autoload -Uz compinit && compinit
 
 # Enable colorized output for `ls` command
 alias ls="ls -G"
@@ -39,28 +36,13 @@ alias ls="ls -G"
 # Set default editor
 export EDITOR="code --wait"
 
-# Homebrew formulae with executables in $(brew --prefix)/sbin
-#if type brew &>/dev/null; then
-  export PATH="$(brew --prefix)/sbin:$PATH"
-#fi
-
-# Homebrew completions (https://docs.brew.sh/Shell-Completion)
-if type brew &>/dev/null; then
-  # get the Homebrew-managed zsh site-functions on FPATH
-  FPATH=$(brew --prefix)/share/zsh/site-functions:$FPATH
-fi
-
-# Enable the default zsh completions
-autoload -Uz compinit && compinit
-
 # Starship (https://github.com/starship/starship)
 if command -v starship &>/dev/null; then
   eval "$(starship init zsh)"
 fi
 
-# 1Password CLI (https://developer.1password.com/docs/cli)
-if command -v op &>/dev/null; then
-  # enable shell completion
+# 1Password CLI completions (Homebrew installs these automatically on macOS)
+if (( ! $+_comps[op] )) && command -v op &>/dev/null; then
   eval "$(op completion zsh)"; compdef _op op
 fi
 
@@ -68,3 +50,25 @@ fi
 if command -v zoxide &>/dev/null; then
   eval "$(zoxide init zsh)"
 fi
+
+# Interactive plugins (zsh-syntax-highlighting must load last)
+case "$OSTYPE" in
+  darwin*) _plugin_prefix="${_brew_prefix:-/opt/homebrew}" ;;
+  linux*) _plugin_prefix="/usr" ;;
+  *) _plugin_prefix="" ;;
+esac
+
+if [[ -n "$_plugin_prefix" ]]; then
+  # zsh-autosuggestions (https://github.com/zsh-users/zsh-autosuggestions)
+  if [[ -f "$_plugin_prefix/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
+    source "$_plugin_prefix/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+    ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
+    ZSH_AUTOSUGGEST_HISTORY_IGNORE="git *|cd *"
+  fi
+
+  # zsh-syntax-highlighting (https://github.com/zsh-users/zsh-syntax-highlighting)
+  if [[ -f "$_plugin_prefix/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
+    source "$_plugin_prefix/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+  fi
+fi
+unset _brew_prefix _plugin_prefix

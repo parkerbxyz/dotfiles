@@ -2,14 +2,27 @@
 #
 # Discover domain names, keys, and values used by the user defaults system
 
-defaults read > defaults-system-before.txt
-defaults -currentHost read > defaults-user-before.txt
+set -euo pipefail
 
-# Wait for input to continue
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "${tmp_dir}"' EXIT
+
+defaults read > "${tmp_dir}/defaults-system-before.txt"
+defaults -currentHost read > "${tmp_dir}/defaults-user-before.txt"
+
 read -rp "Change a setting and then press any key to see changes to user defaults..." -n1 -s
+printf '\n'
 
-defaults read > defaults-system-after.txt
-defaults -currentHost read > defaults-user-after.txt
+defaults read > "${tmp_dir}/defaults-system-after.txt"
+defaults -currentHost read > "${tmp_dir}/defaults-user-after.txt"
 
-code --diff defaults-system-before.txt defaults-system-after.txt
-code --diff defaults-user-before.txt defaults-user-after.txt
+echo "Opening diffs in VS Code (close both tabs to clean up)..."
+code --wait --diff "${tmp_dir}/defaults-system-before.txt" "${tmp_dir}/defaults-system-after.txt" &
+system_diff_pid=$!
+code --wait --diff "${tmp_dir}/defaults-user-before.txt" "${tmp_dir}/defaults-user-after.txt" &
+user_diff_pid=$!
+
+status=0
+wait "${system_diff_pid}" || status=$?
+wait "${user_diff_pid}" || status=$?
+exit "${status}"
