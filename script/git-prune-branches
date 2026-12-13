@@ -44,8 +44,14 @@ for arg in "$@"; do
   -n | --dry-run) preview=1 ;;
   -h | --help)
     echo "$usage"
-    echo "Delete merged local branches whose upstream disappeared from origin."
-    echo "  -n, --dry-run  Preview without fetching or deleting branches."
+    echo "Fetch from origin and delete local branches only if their upstream is gone"
+    echo "and their work reached the default branch."
+    echo "  -n, --dry-run  Use cached refs without fetching or deleting. Results may differ."
+    echo
+    echo "Both modes skip dirty checkouts and protect the default branch, branches"
+    echo "with stashes and branches checked out in any worktree."
+    echo "For squash merges, both may use GitHub CLI to verify that the local tip"
+    echo "was the merged PR's final commit. Unverified branches are kept."
     exit 0
     ;;
   *)
