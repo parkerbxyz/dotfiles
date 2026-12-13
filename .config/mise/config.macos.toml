@@ -34,6 +34,13 @@ HOMEBREW_BUNDLE_FILE_GLOBAL = "{{ env.HOME }}/.dotfiles/Brewfile"
 description = "Install everything in the Brewfile"
 run = '"{{ mise_config_dir }}/hooks/pre-packages.sh"'
 
+# Watches macOS preference changes in real time and prints defaults commands.
+[tools."http:prefwatch"]
+version = "1.5.3"
+url = "https://raw.githubusercontent.com/Gill0o/PrefWatch/v.{{ version }}/prefwatch.sh"
+bin = "prefwatch"
+checksum = "sha256:3079cd908da685c07a2a4eedd1b96c419a913cd00328bc27510bd3256b1fdf80"
+
 # --- Touch ID for sudo -------------------------------------------------------
 
 # Keeps what's in sudo_local and adds the Touch ID line if it's missing.
