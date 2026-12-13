@@ -5,6 +5,7 @@ brew "adr-tools"               # CLI tool for working with Architecture Decision
 brew "apm"                     # Dependency manager for AI agent configuration
 brew "archey4"                 # Simple system information tool written in Python
 brew "bash"                    # Bourne-Again SHell, a UNIX command interpreter
+brew "bats-core"               # Bash Automated Testing System
 brew "bun"                     # Incredibly fast JavaScript runtime, bundler, test runner, and package manager
 brew "cookcli"                 # CLI-tool for cooking recipes formated using Cooklang
 brew "cowsay"                  # Apjanke's fork of the classic cowsay project

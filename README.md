@@ -102,4 +102,6 @@ On macOS with mise active, `brew bundle --global` uses [this Brewfile](Brewfile)
 
 - Run [repo-maintenance](script/repo-maintenance) to see unfinished work in the current repo, or add `--recursive` to scan a folder. Use [`git prune-branches -n`](script/git-prune-branches) to preview cleanup in one repo. Omit `-n` to delete only merged local branches whose upstream is gone.
 
+- Run `bats script/` from the repo root to test the scripts. To run one case, filter by name: `bats -f 'Dirty checkouts' script/`. Only the tests need [Bats](https://bats-core.readthedocs.io/), included in the [Brewfile](Brewfile).
+
 See the [docs](docs/) directory for additional documentation.
