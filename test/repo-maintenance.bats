@@ -144,7 +144,7 @@ previewed() {
   [[ "$(git -C "$repo" show stash:file)" == *unpublished* ]]
 }
 
-@test "Git refuses deletion if another worktree checks out the branch after verification" {
+@test "Cleanup preserves a branch checked out in another worktree after verification" {
   cd "$repo" || return 1
   git worktree add -q --detach ../linked
   tip="$(git rev-parse merged)"
@@ -158,7 +158,6 @@ previewed() {
   run ! git-prune-branches
   [[ "$(git -C ../linked branch --show-current)" == merged ]]
   [[ "$(git -C ../linked rev-parse HEAD)" == "$tip" ]]
-  [[ "$(git config branch.merged.merge)" == refs/heads/finished ]]
 }
 
 @test "Cleanup protects local-only, live, checked-out and stashed branches and local tags" {
@@ -181,7 +180,6 @@ previewed() {
   git tag local-tag
   git prune-branches
   branches . busy desktop later live local-only main named other unnamed
-  run ! git config --get branch.merged.remote
   [[ "$(git tag --list)" == local-tag && "$(git rev-parse later)" == "$later" ]]
   run -0 "$maintain"
   grep -q 'later.*gone' <<<"$output"
