@@ -4,7 +4,7 @@ My system and application configuration files.
 
 ## New Mac setup
 
-Run this in Terminal:
+If you've never opened Safari on this Mac, open it once and quit it to create its settings folder. Then run this in Terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash
@@ -33,6 +33,8 @@ Or do the same by hand:
 `script/bootstrap` installs Homebrew, [mise](https://mise.jdx.dev) and the GitHub CLI (or updates Homebrew's mise if it's too old for this config), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), sign in to the GitHub CLI, link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, and check FileVault and the screen lock. [`config.toml`](.config/mise/config.toml) has what every machine gets, and [`config.macos.toml`](.config/mise/config.macos.toml) the macOS setup.
 
 After those installs, the script previews `mise bootstrap` and asks for confirmation; passing `--yes` skips both. If a Brewfile item fails to install, setup continues but exits with an error at the end.
+
+If Terminal needs Full Disk Access to turn off Safari's password AutoFill, grant it in System Settings > Privacy & Security. Setup continues but exits with an error. Quit and reopen Terminal, then run `~/.dotfiles/script/bootstrap` again.
 
 Right before the dotfiles are linked, app settings in an existing `~/.config` folder that the repo doesn't have are copied into the repo (if any can't be, it stops there), then real files where dotfile links go, such as that folder, are moved to `~/.pre-dotfiles-<time>`. It's safe to run again at any time.
 
