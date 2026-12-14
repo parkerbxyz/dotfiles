@@ -144,17 +144,20 @@ previewed() {
   [[ "$(git -C "$repo" show stash:file)" == *unpublished* ]]
 }
 
-@test "A branch advanced at deletion time keeps its new commit and upstream" {
+@test "Git refuses deletion if another worktree checks out the branch after verification" {
   cd "$repo" || return 1
+  git worktree add -q --detach ../linked
+  tip="$(git rev-parse merged)"
   git() {
-    if [[ "$1" == update-ref && " $* " == *' -d refs/heads/merged '* ]]; then
-      command git update-ref refs/heads/merged "$later"
+    command git "$@" || return
+    if [[ "$1" == for-each-ref && "${*: -1}" == refs/heads/merged ]]; then
+      command git -C ../linked switch -q merged
     fi
-    command git "$@"
   }
   export -f git
   run ! git-prune-branches
-  [[ "$(git rev-parse merged)" == "$later" ]]
+  [[ "$(git -C ../linked branch --show-current)" == merged ]]
+  [[ "$(git -C ../linked rev-parse HEAD)" == "$tip" ]]
   [[ "$(git config branch.merged.merge)" == refs/heads/finished ]]
 }
 

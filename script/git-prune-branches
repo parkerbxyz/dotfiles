@@ -19,19 +19,6 @@ has_stash() {
   return 1
 }
 
-# A rebase or bisect can temporarily detach a worktree from its branch.
-in_use() {
-  local dir file
-  for dir in "$common" "$common"/worktrees/*; do
-    for file in "$dir"/{BISECT_START,rebase-apply/head-name,rebase-merge/head-name,rebase-merge/update-refs}; do
-      [[ -f "$file" ]] || continue
-      grep -Fxq -e "$1" -e "refs/heads/$1" "$file" && return 0
-      [[ $? == 1 ]] || exit 1
-    done
-  done
-  return 1
-}
-
 merged_pr() {
   local tip="$1" origin repo pulls head target merge
   origin="$(git config --get remote.origin.url)" || return 1
@@ -65,6 +52,7 @@ for arg in "$@"; do
     echo "in any worktree and branches named in stashes. Renames don't update stash names."
     echo "For squash merges, both may use GitHub CLI to verify that the local tip"
     echo "was the merged PR's final commit. Unverified branches are kept."
+    echo "Prune while other Git operations are idle: the final tip check and deletion are separate."
     exit 0
     ;;
   *)
@@ -108,7 +96,6 @@ fi
 base="${ref#refs/remotes/origin/}"
 pending="$(candidates refs/heads)"
 [[ -n "$pending" ]] || exit 0
-common="$(git rev-parse --git-common-dir)"
 stashes="$(git stash list --format=%gs)"
 while read -r branch tip upstream; do
   [[ "$branch" != "$base" ]] || continue
@@ -123,17 +110,12 @@ while read -r branch tip upstream; do
   # A GitHub lookup can take time. Check for new work before deleting.
   stashes="$(git stash list --format=%gs)"
   has_stash "$branch" && continue
-  in_use "$branch" && continue
   current="$(candidates "refs/heads/$branch")"
   [[ "$current" == "$branch $tip $upstream" ]] || continue
   if [[ -n "$preview" ]]; then
     echo "Would delete (gone): $branch"
   else
-    # Compare and delete under Git's ref lock. Never delete a newer tip.
-    git update-ref --no-deref -d "refs/heads/$branch" "$tip"
-    if git config --local --get "branch.$branch.remote" >/dev/null; then
-      git config --local --remove-section "branch.$branch"
-    fi
-    echo "Deleted branch $branch (was $(git rev-parse --short "$tip"))."
+    # -d misses squash merges; -D still refuses branches in use by a worktree.
+    git branch -D -- "$branch"
   fi
 done <<<"$pending"
