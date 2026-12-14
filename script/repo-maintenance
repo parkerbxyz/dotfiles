@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C GIT_OPTIONAL_LOCKS=0
+unset CDPATH
+
+usage() {
+  echo "Usage: script/repo-maintenance [status | prune [-n | --dry-run]] [--root DIR] [--recursive]"
+  echo "  status (default)  Report file counts, branch tracking and stashes. Read-only."
+  echo "  prune             Run git prune-branches in each selected repository."
+  echo "  --root DIR        Start in DIR instead of the current directory."
+  echo "  --recursive       Scan clones with a .git directory, without following symlinks."
+  echo "  -n, --dry-run     Preview pruning using cached refs. GitHub may still be queried."
+  echo
+  echo "A branch with no upstream may still have been pushed."
+  echo "Use --root directly for a submodule, linked worktree or separate Git directory."
+  echo "Recursive pruning continues after errors and exits nonzero if any repo failed."
+  echo "Run git prune-branches -h for deletion rules and safeguards."
+  exit "$1"
+}
+
+checkouts() {
+  if [[ -z "$recursive" ]]; then
+    printf '.\0'
+  else
+    find . -type d -name .git -prune -print0 |
+      while IFS= read -r -d '' path; do printf '%s\0' "${path%/.git}"; done
+  fi
+}
+
+inspect() {
+  local repo label state
+  while IFS= read -r -d '' repo; do
+    label="${repo#./}"
+    if [[ "$repo" == . ]]; then
+      label="$(git rev-parse --show-toplevel)" || return
+      label="${label##*/}"
+    fi
+    if [[ "$label" == *[[:cntrl:]]* ]]; then printf -v label '%q' "$label"; fi
+    state="$(git -C "$repo" status --porcelain=v2 --branch --show-stash --no-ahead-behind --untracked-files=all)" || return
+    printf 'repo %s\n%s\n' "$label" "$state"
+    if [[ "$state"$'\n' == *$'\n# branch.head (detached)\n'* ]]; then
+      git -C "$repo" log -1 --format='branch (detached) %h [no upstream]' HEAD --not --branches --remotes || return
+    fi
+    git -C "$repo" for-each-ref refs/heads \
+      --format='branch %(refname:lstrip=2) %(if)%(upstream)%(then)%(upstream:track)%(else)[no upstream]%(end)' || return
+    if [[ "$state" == *$'\n# stash '* ]]; then
+      git -C "$repo" stash list --format='%gd: %gs' || return
+    fi
+  done
+}
+
+# Keep the current branch on one line even when it has both changes and an upstream.
+report() {
+  awk '
+    /^repo / { sub(/^repo /, ""); repo[++n] = $0; next }
+    /^# branch.head / { head[n] = $3 }
+    /^[12u?] / { files[n]++ }
+    /^branch / && NF > 2 {
+      sub(/^branch /, "")
+      if (files[n] && ($1 "") == head[n]) head[n] = $0
+      else lines[n] = lines[n] "  " $0 "\n"
+      next
+    }
+    /^stash@/ { lines[n] = lines[n] "  " $0 "\n" }
+    END {
+      for (i = 1; i <= n; i++) if (files[i] || lines[i]) count++
+      if (!n) print "No repositories found"
+      else if (n == 1) print (count ? "1 repository needs attention" : "1 repository checked, no issues found")
+      else printf "%d of %d repositories %s attention\n", count, n, (count == 1 ? "needs" : "need")
+      for (i = 1; i <= n; i++) {
+        if (!files[i] && !lines[i]) continue
+        print "\n" repo[i]
+        if (files[i]) printf "  %s: %d changed file%s\n", head[i], files[i], (files[i] == 1 ? "" : "s")
+        printf "%s", lines[i]
+      }
+    }'
+}
+
+root='' action='' recursive='' preview=''
+while (($#)); do
+  case "$1" in
+  --root)
+    [[ -n "${2:-}" ]] || usage 2 >&2
+    root="$2"
+    shift
+    ;;
+  --root=?*) root="${1#--root=}" ;;
+  --recursive) recursive=1 ;;
+  status | prune)
+    [[ -z "$action" ]] || usage 2 >&2
+    action="$1"
+    ;;
+  -n | --dry-run) preview=--dry-run ;;
+  -h | --help) usage 0 ;;
+  *) usage 2 >&2 ;;
+  esac
+  shift
+done
+if [[ "$action" == prune ]]; then
+  pruner="$(cd "$(dirname "$0")" && pwd)/git-prune-branches"
+elif [[ -n "$preview" ]]; then
+  usage 2 >&2
+fi
+
+# Ignore the calling hook's checkout. Never search above an explicit root.
+settings="$(git rev-parse --local-env-vars)"
+while IFS= read -r name; do unset "$name"; done <<<"$settings"
+cd -- "${root:-.}"
+if [[ -n "$root$recursive" ]]; then export GIT_DIR=.git; fi
+if [[ "$action" != prune ]]; then
+  summary="$(checkouts | sort -z | inspect | report)"
+  printf '%s\n' "$summary"
+  exit 0
+fi
+
+if [[ -z "$recursive" ]]; then exec "$pruner" ${preview:+"$preview"}; fi
+checkouts | {
+  failed=0
+  while IFS= read -r -d '' repo; do
+    printf '%s\n' "${repo#./}"
+    if ! (cd "$repo" && "$pruner" ${preview:+"$preview"}) </dev/null; then
+      echo "Pruning failed in ${repo#./}; continuing." >&2
+      failed=1
+    fi
+  done
+  exit "$failed"
+}
