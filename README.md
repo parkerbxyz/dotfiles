@@ -34,8 +34,6 @@ Or do the same by hand:
 
 After those installs, the script previews `mise bootstrap` and asks for confirmation; passing `--yes` skips both. If a Brewfile item fails to install, setup continues but exits with an error at the end.
 
-If Terminal needs Full Disk Access to turn off Safari's password AutoFill, grant it in System Settings > Privacy & Security. Setup continues but exits with an error. Quit and reopen Terminal, then run `~/.dotfiles/script/bootstrap` again.
-
 Right before the dotfiles are linked, app settings in an existing `~/.config` folder that the repo doesn't have are copied into the repo (if any can't be, it stops there), then real files where dotfile links go, such as that folder, are moved to `~/.pre-dotfiles-<time>`. It's safe to run again at any time.
 
 A Mac managed by an organization (MDM) is set up as a work Mac, which also gets [`config.work.toml`](.config/mise/config.work.toml), and mise remembers that for later runs. To choose for yourself, set `MISE_ENV` when you run the script: `MISE_ENV=work` makes any Mac a work Mac, and `MISE_ENV=personal` sets up a managed Mac without the work config. Either choice is remembered too:
