@@ -25,8 +25,8 @@ gh auth status --hostname github.com >/dev/null 2>&1 ||
 
 # Runs after Brewfile installs 1Password, op, and fnox, and before dotfiles needs them.
 [bootstrap.hooks.post-repos]
-description = "Fill secret-backed dotfiles from 1Password via fnox"
-run = '"{{ mise_config_dir }}/hooks/post-repos.sh" "{{ mise_config_dir }}/../../fnox.toml"'
+description = "Fill missing Copilot MCP settings from 1Password via fnox"
+run = '"{{ mise_config_dir }}/hooks/post-repos.sh" "{{ mise_config_dir }}/../../fnox.toml" "~/.copilot/mcp-config.json"'
 
 # --- Packages ----------------------------------------------------------------
 
@@ -120,7 +120,7 @@ AppleKeyboardUIMode = 2
 EnableTiledWindowMargins = false
 
 [bootstrap.settings.macos.defaults."com.apple.screencapture"]
-location = "~/Downloads"
+location = "{{ env.HOME }}/Downloads"
 
 [[bootstrap.settings.macos.defaults_entries]]
 domain = "com.apple.controlcenter"
