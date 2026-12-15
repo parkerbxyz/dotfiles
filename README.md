@@ -4,7 +4,7 @@ My system and application configuration files.
 
 ## New Mac setup
 
-Run this in Terminal:
+If you've never opened Safari on this Mac, open it once and quit it to create its settings folder. Then run this in Terminal:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash
