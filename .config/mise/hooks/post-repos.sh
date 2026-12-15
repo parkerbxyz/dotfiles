@@ -1,19 +1,12 @@
 #!/usr/bin/env bash
 #
-# mise bootstrap post-repos hook: fills pending secret-backed dotfiles from 1Password via fnox.
-# Takes the path to fnox.toml. Never fails the run itself; if a secret still can't be read, the
-# dotfiles phase stops at the entry that needs it.
+# mise bootstrap post-repos hook: takes the fnox config and a dotfile target.
+# If 1Password can't supply a missing value, the dotfiles phase reports it.
 
 # Comma-separated env var names of mise bootstrap secrets not currently available.
 missing_secret_vars() {
   mise bootstrap secrets status --json 2>/dev/null |
     jq -r '[.[] | select(.state != "available") | .env] | join(",")' 2>/dev/null
-}
-
-# Unique paths of dotfile edits in missing or differs state.
-pending_secret_targets() {
-  mise dot status --json 2>/dev/null |
-    jq -r '[.edits[]? | select(.state == "missing" or .state == "differs") | .path] | unique | .[]' 2>/dev/null
 }
 
 # Number of 1Password accounts visible to op, or 0 on error.
@@ -42,33 +35,27 @@ ensure_op_ready() {
 }
 
 main() {
-  local fnox_config="$1"
+  local fnox_config="${1:?missing fnox config}"
+  local target="${2:?missing dotfile target}"
   command -v fnox >/dev/null && command -v op >/dev/null && command -v jq >/dev/null || return 0
 
   local missing_secrets
   missing_secrets="$(missing_secret_vars)"
   [[ -n "${missing_secrets}" ]] || return 0
 
-  local target
-  local targets=()
-  while IFS= read -r target; do
-    targets+=("${target}")
-  done < <(pending_secret_targets)
-  [[ "${#targets[@]}" -gt 0 ]] || return 0
-
-  # MISE_NO_HOOKS=1 keeps pre-dotfiles.sh from running early with inherited backup variables.
-  # Apply without fnox first so public-only edits (or already-set secrets) skip 1Password.
+  # Apply only the requested file without running the backup hook early.
+  local apply=(mise dot apply --quiet --yes -- "${target}")
   local apply_output
-  if apply_output="$(MISE_NO_HOOKS=1 mise dot apply --yes "${targets[@]}" 2>&1)"; then
-    [[ -z "${apply_output}" ]] || printf '%s\n' "${apply_output}" >&2
+  apply_output="$(MISE_NO_HOOKS=1 "${apply[@]}" 2>&1)" && return 0
+  if [[ "${apply_output}" != *"required bootstrap secrets are unavailable"* ]]; then
+    printf '%s\n' "${apply_output}" >&2
     return 0
   fi
 
   ensure_op_ready || return 0
 
   MISE_NO_HOOKS=1 FNOX_TIMEOUT="${FNOX_TIMEOUT:-60s}" \
-    fnox -c "${fnox_config}" exec --only "${missing_secrets}" -- \
-    mise dot apply --yes "${targets[@]}" || true
+    fnox -c "${fnox_config}" exec --only "${missing_secrets}" -- "${apply[@]}" || true
 }
 
 main "$@"
