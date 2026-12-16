@@ -2,7 +2,7 @@
 # one platform or environment.
 
 # Fetch missing Copilot settings from fnox only when a template needs them.
-min_version = "<first stable release with jdx/mise#16891>"
+min_version = "2026.12.10"
 
 # Git discovers custom commands on PATH, including in Codespaces.
 [env]

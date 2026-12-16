@@ -109,7 +109,7 @@ if [[ -z "${ASSUME_YES}" ]]; then
   # mise asks before some parts but not others (the Brewfile hook just runs), and without
   # a terminal it asks nothing, so preview the whole run and ask once here. A repository
   # with local changes is left as it is, rather than stopping the run.
-  preview_flags=(--dry-run --skip-dirty)
+  preview_flags=(--skip-dirty)
   if [[ -n "${DOTFILES_IN_THE_WAY}" ]]; then
     note "Applying moves these to ${DOTFILES_BACKUP_DIR}:"
     printf '%s\n' "${DOTFILES_IN_THE_WAY}" | sed 's|^|    ~/|'
@@ -135,7 +135,7 @@ if [[ -z "${ASSUME_YES}" ]]; then
   brew bundle check --verbose --no-upgrade --file "${DOTFILES}/Brewfile" \
     >"${BREWFILE_STATUS_FILE}" 2>&1 &
   brewfile_check=$!
-  if ! mise bootstrap "${preview_flags[@]}"; then
+  if ! preview_bootstrap "${preview_flags[@]}"; then
     note "mise bootstrap can't apply this config (see above). Fix that and run this again."
     exit 1
   fi
