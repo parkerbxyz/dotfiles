@@ -1,7 +1,5 @@
 # Codespaces setup, loaded with MISE_ENV=codespaces.
 
-min_version = "2026.12.10"
-
 # --- Packages ----------------------------------------------------------------
 
 [bootstrap.packages]

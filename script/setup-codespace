@@ -13,33 +13,19 @@ source "${DOTFILES}/script/lib.sh"
 [[ "${DOTFILES}" -ef "${HOME}/.dotfiles" ]] || ln -sfnT "${DOTFILES}" "${HOME}/.dotfiles"
 
 step "mise"
-# From the home folder, mise loads only the config below, not the config of the
-# folder this was started from.
-cd "${HOME}"
-
-# Compare versions directly: a config error isn't a reason to reinstall mise.
-installed=""
-if command -v mise >/dev/null; then
-  installed="$(mise --version)"
-fi
-
-# ~/.config/mise is linked during the run, so read the repo's config directly.
-export MISE_CONFIG_DIR="${DOTFILES}/.config/mise" MISE_ENV=codespaces
-minimum="$(sed -nE 's/^min_version = "([0-9.]+)"$/\1/p' \
-  "${MISE_CONFIG_DIR}"/config{,.codespaces}.toml | sort -V | tail -n 1)"
-if [[ -z "${minimum}" ]]; then
-  note "Couldn't determine the minimum mise version from the dotfiles config." >&2
-  exit 1
-fi
-if [[ -n "${installed}" ]] && printf '%s\n' "${minimum}" "${installed%% *}" | sort -VC; then
-  ok "Already installed"
-else
-  # The installer's default release can lag the required version by 24 hours.
-  curl -fsSL https://mise.run | sudo MISE_INSTALL_PATH=/usr/local/bin/mise MISE_VERSION="${minimum}" sh
+if ! command -v mise >/dev/null; then
+  curl -fsSL https://mise.run | sudo MISE_INSTALL_PATH=/usr/local/bin/mise sh
   export PATH="/usr/local/bin:${PATH}"
 fi
 
 step "mise bootstrap"
+# From the home folder, mise loads only the config below, not the config of the
+# folder this was started from.
+cd "${HOME}"
+# ~/.config/mise is linked during the run, so read the repo's config directly.
+export MISE_CONFIG_DIR="${DOTFILES}/.config/mise" MISE_ENV=codespaces
+mise config ls >/dev/null
+
 # mise won't link over real files, so move any the image left there aside.
 backup_dir="$(dotfiles_backup_dir)"
 while IFS= read -r relative_path; do

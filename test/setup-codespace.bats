@@ -3,52 +3,40 @@
 setup() {
   bats_require_minimum_version 1.5.0
   cd "$BATS_TEST_TMPDIR" || return 1
-  export HOME="$PWD" PATH="$PWD/image:/usr/bin:/bin"
-  mkdir -p image local/bin .dotfiles/{script,.config/mise}
-  local scripts="$BATS_TEST_DIRNAME/../script"
-  cp "$scripts/lib.sh" .dotfiles/script/
-  sed "s|/usr/local/bin|$HOME/local/bin|g" "$scripts/setup-codespace" >.dotfiles/script/setup-codespace
-  echo 'min_version = "2026.12.9"' >.dotfiles/.config/mise/config.toml
-  echo 'min_version = "2026.12.10"' >.dotfiles/.config/mise/config.codespaces.toml
-  export -f curl sudo
-  cat >mise-stub <<'SH'
-#!/bin/bash
-case "$1" in
-  --version) echo "${VERSION:?cannot read mise version} linux-x64" ;;
-  bootstrap) echo "$0 $*" ;;
-esac
-SH
-  chmod +x mise-stub
-  cp mise-stub image/mise
+  export HOME="$PWD" PATH=/usr/bin:/bin
+  mkdir -p .dotfiles/{script,.config/mise}
+  cp "$BATS_TEST_DIRNAME"/../script/{lib.sh,setup-codespace} .dotfiles/script/
+  echo existing >.gitconfig
+  export -f mise curl sudo
 }
 
-curl() { :; }
-sudo() {
-  [[ "$1" == "MISE_INSTALL_PATH=$HOME/local/bin/mise" && "$2" == "MISE_VERSION=2026.12.10" ]] || return 1
-  cp mise-stub local/bin/mise
+curl() { return 1; }
+sudo() { return 1; }
+
+mise() {
+  case "$1" in
+    config)
+      [[ "$MISE_ENV" == codespaces && "$MISE_CONFIG_DIR" -ef "$HOME/.dotfiles/.config/mise" ]] || return 2
+      [[ -z "${CONFIG_ERROR:-}" ]] && return 0
+      echo "$CONFIG_ERROR" >&2
+      return 1
+      ;;
+    dot)
+      printf 'refusing to overwrite\n  ~/.gitconfig\n' >&2
+      return 1
+      ;;
+    bootstrap) echo applied >.gitconfig ;;
+  esac
 }
 
-@test "A fresh codespace installs the required release even when the shared minimum is newer" {
-  rm image/mise
-  echo 'min_version = "2026.12.10"' >.dotfiles/.config/mise/config.toml
-  echo 'min_version = "2026.12.9"' >.dotfiles/.config/mise/config.codespaces.toml
+@test "Codespaces backs up conflicting files before applying dotfiles" {
   run -0 "$BASH" .dotfiles/script/setup-codespace
-  [[ "$output" == *"local/bin/mise bootstrap --yes --save-env"* ]]
+  grep -qx applied .gitconfig
+  grep -qx existing .pre-dotfiles-*/.gitconfig
 }
 
-@test "Codespaces upgrades an older mise and bootstraps with it ahead of the image's copy" {
-  VERSION=2026.12.9 run -0 "$BASH" .dotfiles/script/setup-codespace
-  [[ "$output" == *"local/bin/mise bootstrap --yes --save-env"* ]]
-}
-
-@test "Codespaces keeps a mise that meets both minimum versions" {
-  VERSION=2026.12.10 run -0 "$BASH" .dotfiles/script/setup-codespace
-  [[ "$output" == *"image/mise bootstrap --yes --save-env"* ]]
-  [[ ! -e local/bin/mise ]]
-}
-
-@test "A failed mise version check reports the error instead of reinstalling" {
-  VERSION="" run -1 "$BASH" .dotfiles/script/setup-codespace
-  [[ "$output" == *"cannot read mise version"* ]]
-  [[ ! -e local/bin/mise ]]
+@test "An outdated mise leaves existing dotfiles in place" {
+  CONFIG_ERROR="mise is too old" run -1 "$BASH" .dotfiles/script/setup-codespace
+  [[ "$output" == *"mise is too old"* ]]
+  grep -qx existing .gitconfig
 }

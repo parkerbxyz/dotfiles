@@ -7,9 +7,6 @@
 #   mise bootstrap --only final-hook
 # Settings marked host = "current" are per-Mac (ByHost).
 
-# Report missing sandbox containers instead of writing settings the app ignores.
-min_version = "2026.12.10"
-
 # --- GitHub ------------------------------------------------------------------
 
 # Private repositories need GitHub, and a brand-new Mac isn't signed in yet.

@@ -13,22 +13,3 @@ dotfiles_backup_dir() { printf '%s\n' "${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M
 dotfiles_in_the_way() {
   mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p' || true
 }
-
-preview_bootstrap() {
-  local preview errors status=0
-  preview="$(NO_COLOR=1 mise bootstrap --dry-run "$@" 2>&1)" || status=$?
-  printf '%s\n' "${preview}"
-  [[ ${status} -eq 0 ]] && return 0
-
-  # mise groups deferred errors under one prefix. Keep continuation lines, not the footer.
-  errors="$(sed -n '
-    /^mise ERROR /,$ {
-      /^mise ERROR Version: /d
-      /^mise ERROR Run with --verbose /d
-      p
-    }
-  ' <<<"${preview}")"
-  [[ ${status} -eq 1 && "${errors}" != *$'\n'* &&
-    "${errors}" == "mise ERROR cannot write com.apple.Safari: Safari is sandboxed and has no container yet;"* ]] || return 1
-  note "You can apply the other changes now. Open Safari once and rerun setup for its settings."
-}
