@@ -9,6 +9,15 @@
 
 # --- GitHub ------------------------------------------------------------------
 
+[bootstrap.plugins]
+gh = "https://github.com/canoypa/mise-gh-extensions#dc7c1c47e981a1de64c1f2d8c4db1005b726173a"
+
+[bootstrap.packages]
+"gh:github/gh-aw" = "v1.4.8"
+"gh:github/gh-stack" = "v0.3.0"
+"gh:nobe4/gh-not" = "v0.7.1"
+"gh:schustafa/gh-pairing-with" = "v1.1.2"
+
 # Private repositories need GitHub, and a brand-new Mac isn't signed in yet.
 # The GitHub CLI saves the sign-in in the macOS keychain, where Git also looks.
 [bootstrap.hooks.pre-repos]
@@ -17,6 +26,12 @@ run = '''
 gh auth status --hostname github.com >/dev/null 2>&1 ||
   gh auth login --hostname github.com --git-protocol https --web
 '''
+
+# --- Dotfiles ----------------------------------------------------------------
+
+[bootstrap.hooks.pre-dotfiles]
+description = "Check for an existing ~/.config link to another folder"
+run = '"{{ mise_config_dir }}/hooks/pre-dotfiles.sh" "{{ mise_config_dir }}/.."'
 
 # --- Packages ----------------------------------------------------------------
 

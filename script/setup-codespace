@@ -9,8 +9,10 @@ DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 source "${DOTFILES}/script/lib.sh"
 
+check_dotfiles_home
+
 # Codespaces clones the repo elsewhere; the mise config links from ~/.dotfiles.
-[[ "${DOTFILES}" -ef "${HOME}/.dotfiles" ]] || ln -sfnT "${DOTFILES}" "${HOME}/.dotfiles"
+[[ "${DOTFILES}" -ef "${HOME}/.dotfiles" ]] || ln -sT "${DOTFILES}" "${HOME}/.dotfiles"
 
 step "mise"
 if ! command -v mise >/dev/null; then
@@ -25,14 +27,6 @@ cd "${HOME}"
 # ~/.config/mise is linked during the run, so read the repo's config directly.
 export MISE_CONFIG_DIR="${DOTFILES}/.config/mise" MISE_ENV=codespaces
 mise config ls >/dev/null
-
-# mise won't link over real files, so move any the image left there aside.
-backup_dir="$(dotfiles_backup_dir)"
-while IFS= read -r relative_path; do
-  mkdir -p "${backup_dir}/$(dirname "${relative_path}")"
-  mv "${HOME}/${relative_path}" "${backup_dir}/${relative_path}"
-  note "Moved ~/${relative_path} to ${backup_dir}"
-done < <(dotfiles_in_the_way)
 
 # --save-env keeps the codespaces environment for later mise commands.
 mise bootstrap --yes --save-env

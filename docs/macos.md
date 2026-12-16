@@ -34,11 +34,21 @@ Or do the same by hand:
 
 ## What to expect
 
-The bootstrap script installs the tools it needs, then previews the changes and asks for confirmation.
+Setup and mise must use the same home folder. If `MISE_TILDE_HOME` points elsewhere, unset it before running setup.
 
-Before linking dotfiles, it copies missing settings from `~/.config` into the repo and moves conflicting files to `~/.pre-dotfiles-<time>`.
+The bootstrap script installs the tools it needs, then previews the changes and asks for confirmation. If `~/.config` doesn't exist, setup links it to the repo after confirmation, before apps or GitHub CLI can create a folder there.
+
+If a file or folder blocks a dotfile link, mise lists the conflicts and stops, even with `--yes`. Setup doesn't move or back up your files.
 
 If a [Brewfile](../Brewfile) install fails, the script continues and reports the error at the end. You can safely rerun it.
+
+## Migrating existing settings
+
+The Mac uses one link from `~/.config` to `~/.dotfiles/.config`. If that link already points to the repo, leave it alone. Setup stops rather than redirecting a link to another folder.
+
+1. Compare any conflicting files with the repo's versions. For an existing `~/.config`, review the whole folder, including settings the repo doesn't have.
+2. Keep a separate backup. Merge the settings you want into the repo's copies and check relative links. Keep private settings out of Git.
+3. Move the conflicting files or folder aside yourself. If `~/.config` is a link, move only the link, not its target. Rerun `~/.dotfiles/script/bootstrap`.
 
 ## Config environments
 

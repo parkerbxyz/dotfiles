@@ -21,7 +21,6 @@ esac
 if ! brew bundle install --no-upgrade; then
   echo "Some Brewfile items failed. For App Store apps, sign in and retry." >&2
   # A failed hook stops mise. Let script/bootstrap report it at the end.
-  if [[ -n "${BREWFILE_STATUS_FILE:-}" ]]; then
-    echo "failed" >"${BREWFILE_STATUS_FILE}"
-  fi
+  [[ -n "${BREWFILE_STATUS_FILE:-}" ]] || exit 1
+  echo "failed" >"${BREWFILE_STATUS_FILE}"
 fi
