@@ -12,17 +12,6 @@ _.path = ["~/.local/bin"]
 source = "../../script/git-prune-branches"
 relative = true
 
-# --- GitHub ------------------------------------------------------------------
-
-[bootstrap.plugins]
-gh = "https://github.com/canoypa/mise-gh-extensions#dc7c1c47e981a1de64c1f2d8c4db1005b726173a"
-
-[bootstrap.packages]
-"gh:github/gh-aw" = "v1.4.8"
-"gh:github/gh-stack" = "v0.3.0"
-"gh:nobe4/gh-not" = "v0.7.1"
-"gh:schustafa/gh-pairing-with" = "v1.1.2"
-
 [settings.skills]
 auto_sync = true
 global_dirs = [".copilot/skills"]
@@ -97,8 +86,3 @@ relative = true
 [dotfiles."~/.copilot/settings.json"]
 source = "../../copilot/settings.json"
 relative = true
-
-# script/bootstrap passes in what its preview found in the way.
-[bootstrap.hooks.pre-dotfiles]
-description = "Copy new ~/.config settings into the repo, then move files where links go aside"
-run = '"{{ mise_config_dir }}/hooks/pre-dotfiles.sh" "{{ mise_config_dir }}/.."'

@@ -28,6 +28,8 @@ for arg in "$@"; do
   esac
 done
 
+check_dotfiles_home
+
 # mise and the links expect the repo at ~/.dotfiles, and a link there would make the clone
 # it points to look like it's in the way.
 if [[ ! "${DOTFILES}" -ef "${HOME}/.dotfiles" || -L "${HOME}/.dotfiles" ]]; then
@@ -90,13 +92,7 @@ if [[ -z "${MISE_ENV:-}" ]] && ! grep -q '^env *=' "${MISE_CONFIG_DIR}/miserc.lo
   export MISE_ENV=work
   note "This Mac is managed by an organization, so it's set up as a work Mac."
 fi
-# Check the selected config before the dotfile preview filters out errors.
 mise config ls >/dev/null
-# mise won't replace real files where its links go, such as a ~/.config folder, so the
-# pre-dotfiles hook moves the ones its dry run lists aside to this path.
-DOTFILES_BACKUP_DIR="$(dotfiles_backup_dir)"
-DOTFILES_IN_THE_WAY="$(dotfiles_in_the_way)"
-export DOTFILES_BACKUP_DIR DOTFILES_IN_THE_WAY
 BREWFILE_STATUS_FILE="$(mktemp)"
 brewfile_check=""
 trap '[[ -n "${brewfile_check}" ]] && kill "${brewfile_check}" 2>/dev/null || true; rm -f "${BREWFILE_STATUS_FILE}"' EXIT
@@ -106,17 +102,9 @@ if [[ -z "${ASSUME_YES}" ]]; then
   # a terminal it asks nothing, so preview the whole run and ask once here. A repository
   # with local changes is left as it is, rather than stopping the run.
   preview_flags=(--dry-run --skip-dirty)
-  if [[ -n "${DOTFILES_IN_THE_WAY}" ]]; then
-    note "Applying moves these to ${DOTFILES_BACKUP_DIR}:"
-    printf '%s\n' "${DOTFILES_IN_THE_WAY}" | sed 's|^|    ~/|'
-    if grep -qx '.config' <<<"${DOTFILES_IN_THE_WAY}"; then
-      note "App settings in ~/.config that this repo doesn't have are copied into it first."
-    fi
-    # Until they're moved, previewing the dotfiles would stop at them.
-    preview_flags+=(--skip dotfiles)
-  elif grep -Eq '"state": *"missing"' <<<"$(mise bootstrap repos status --json 2>/dev/null)"; then
-    # Links into a repository that isn't cloned yet can't be previewed until it is.
-    note "The dotfile links are checked once the repositories they need are cloned."
+  repos="$(mise bootstrap repos status --json)"
+  if grep -Eq '"state": *"missing"' <<<"${repos}"; then
+    note "Setup links ~/.config first if it's missing. Other dotfiles are checked after cloning."
     preview_flags+=(--skip dotfiles)
   fi
   gh_list_status=0
@@ -154,6 +142,15 @@ if [[ -z "${ASSUME_YES}" ]]; then
   fi
 fi
 ask_for_sudo
+
+# Check the destination before GitHub CLI or Brewfile apps write settings there.
+if [[ -L "${HOME}/.config" ]]; then
+  "${MISE_CONFIG_DIR}/hooks/pre-dotfiles.sh" "${DOTFILES}/.config"
+else
+  # Match the configured target literally; mise may use another path to the same home.
+  mise dot apply --yes -- \~/.config
+fi
+
 # Remember the choice of config environment, such as MISE_ENV=work, for later runs.
 apply_flags=(--yes --skip-dirty)
 [[ -z "${MISE_ENV:-}" ]] || apply_flags+=(--save-env)

@@ -6,10 +6,10 @@ step() { printf '\n\033[1;34m==>\033[0m \033[1m%s\033[0m\n' "$*"; }
 ok() { printf '  \033[32m✓\033[0m %s\n' "$*"; }
 note() { printf '  \033[33m!\033[0m %s\n' "$*"; }
 
-# A dated folder for files moved out of the way of dotfile links.
-dotfiles_backup_dir() { printf '%s\n' "${HOME}/.pre-dotfiles-$(date +%Y%m%d-%H%M%S)"; }
-
-# Lists, relative to ~, the files mise won't replace with dotfile links.
-dotfiles_in_the_way() {
-  mise dot apply --dry-run 2>&1 | sed -n '/refusing to overwrite/,$s/^  ~\///p' || true
+# The setup scripts use HOME for the checkout and mise uses ~ for its targets.
+check_dotfiles_home() {
+  if [[ "${MISE_TILDE_HOME:-}" == /* && ! "${MISE_TILDE_HOME}" -ef "${HOME}" ]]; then
+    echo "Stopped: mise and setup use different home folders. Unset MISE_TILDE_HOME and rerun setup." >&2
+    return 1
+  fi
 }

@@ -38,4 +38,4 @@ git -C ~/.dotfiles pull && ~/.dotfiles/script/bootstrap
 
 ### Test the scripts
 
-Run `bats test/` from the repo root to test the scripts. To run one case, filter by name: `bats -f 'Dirty checkouts' test/`. Only the tests need [Bats](https://bats-core.readthedocs.io/), included in the [Brewfile](Brewfile).
+Run `bats test/` from the repo root. The setup tests use a temporary home folder so they won't change your personal settings.
