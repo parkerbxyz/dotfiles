@@ -1,7 +1,8 @@
 # Setup for every machine. Each config.<name>.toml beside it adds to this for
 # one platform or environment.
 
-min_version = "2026.12.5"
+# Fetch missing Copilot settings from fnox only when a template needs them.
+min_version = "<first stable release with jdx/mise#16891>"
 
 # Git discovers custom commands on PATH, including in Codespaces.
 [env]
@@ -21,12 +22,6 @@ gh = "https://github.com/canoypa/mise-gh-extensions#dc7c1c47e981a1de64c1f2d8c4db
 "gh:github/gh-stack" = "v0.3.0"
 "gh:nobe4/gh-not" = "v0.7.1"
 "gh:schustafa/gh-pairing-with" = "v1.1.2"
-
-# --- Secrets -----------------------------------------------------------------
-
-[bootstrap.secrets]
-context7_api_key = "CONTEXT7_API_KEY"
-home_assistant_url = "HOME_ASSISTANT_URL"
 
 # --- Dotfiles ----------------------------------------------------------------
 

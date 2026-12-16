@@ -7,8 +7,8 @@
 #   mise bootstrap --only final-hook
 # Settings marked host = "current" are per-Mac (ByHost).
 
-# Finish the other steps before reporting sandboxed preference write failures.
-min_version = "2026.12.8"
+# Report missing sandbox containers instead of writing settings the app ignores.
+min_version = "2026.12.10"
 
 # --- GitHub ------------------------------------------------------------------
 
@@ -20,13 +20,6 @@ run = '''
 gh auth status --hostname github.com >/dev/null 2>&1 ||
   gh auth login --hostname github.com --git-protocol https --web
 '''
-
-# --- Secrets -----------------------------------------------------------------
-
-# Runs after Brewfile installs 1Password, op, and fnox, and before dotfiles needs them.
-[bootstrap.hooks.post-repos]
-description = "Fill missing Copilot MCP settings from 1Password via fnox"
-run = '"{{ mise_config_dir }}/hooks/post-repos.sh" "{{ mise_config_dir }}/../../fnox.toml" "~/.copilot/mcp-config.json"'
 
 # --- Packages ----------------------------------------------------------------
 
@@ -88,17 +81,10 @@ screen_lock = true
 
 # --- Hooks around the settings -----------------------------------------------
 
-[bootstrap.hooks.pre-defaults]
-description = "Check that Safari has run once and quit System Settings"
-run = '''
-# Without Safari's container, mise would write to a plist Safari never reads.
-if [ ! -d "$HOME/Library/Containers/com.apple.Safari" ]; then
-  echo "Open Safari once to create its settings folder, quit it, then run setup again." >&2
-  exit 1
-fi
 # System Settings can write its own values back over mise's.
-killall "System Settings" 2>/dev/null || true
-'''
+[bootstrap.hooks.pre-defaults]
+description = "Quit System Settings"
+run = 'killall "System Settings" 2>/dev/null || true'
 
 # After the login shell step, so its windows open after the password prompt.
 [bootstrap.hooks.post-user]

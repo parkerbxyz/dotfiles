@@ -2,114 +2,40 @@
 
 My system and application configuration files.
 
-## New Mac setup
+## Setup
 
-If you've never opened Safari on this Mac, open it once and quit it to create its settings folder. Then run this in Terminal:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash
-```
-
-It installs Homebrew if it's missing (which also installs the Xcode Command Line Tools, so `git` works), then clones this repository to `~/.dotfiles` and runs `script/bootstrap`. If `~/.dotfiles` already exists, it stops before changing anything; run `~/.dotfiles/script/bootstrap` from there instead. To pass options to `script/bootstrap`, end the command with `bash -s --` and the options instead of `bash`:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/parkerbxyz/dotfiles/main/script/install | bash -s -- --yes
-```
-
-Or do the same by hand:
-
-1. Clone this repository. If the Xcode Command Line Tools aren't installed yet, macOS offers to install them so `git` works.
-
-   ```sh
-   git clone https://github.com/parkerbxyz/dotfiles.git ~/.dotfiles
-   ```
-
-1. Run the bootstrap script:
-
-   ```sh
-   ~/.dotfiles/script/bootstrap
-   ```
-
-`script/bootstrap` installs Homebrew, [mise](https://mise.jdx.dev) and the GitHub CLI (or updates Homebrew's mise if it's too old for this config), then runs `mise bootstrap` to turn on Touch ID for `sudo`, install everything in the [`Brewfile`](Brewfile), sign in to the GitHub CLI, link the dotfiles, apply macOS settings and the Terminal profile, turn on the firewall, make fish the login shell, and check FileVault and the screen lock. [`config.toml`](.config/mise/config.toml) has what every machine gets, and [`config.macos.toml`](.config/mise/config.macos.toml) the macOS setup.
-
-After those installs, the script previews `mise bootstrap` and asks for confirmation; passing `--yes` skips both. If a Brewfile item fails to install, setup continues but exits with an error at the end.
-
-Right before the dotfiles are linked, app settings in an existing `~/.config` folder that the repo doesn't have are copied into the repo (if any can't be, it stops there), then real files where dotfile links go, such as that folder, are moved to `~/.pre-dotfiles-<time>`. It's safe to run again at any time.
-
-A Mac managed by an organization (MDM) is set up as a work Mac, which also gets [`config.work.toml`](.config/mise/config.work.toml), and mise remembers that for later runs. To choose for yourself, set `MISE_ENV` when you run the script: `MISE_ENV=work` makes any Mac a work Mac, and `MISE_ENV=personal` sets up a managed Mac without the work config. Either choice is remembered too:
-
-```sh
-MISE_ENV=work ~/.dotfiles/script/bootstrap
-```
-
-Dotfile templates that pull secrets from 1Password use [fnox](https://fnox.jdx.dev) (configured in [fnox.toml](fnox.toml)). Bootstrap installs 1Password, the 1Password CLI, and fnox from the Brewfile, then fills in any missing values.
+- [macOS](docs/macos.md)
+- [GitHub Codespaces](docs/codespaces.md)
 
 ## Day to day
 
-On macOS with mise active, `brew bundle --global` uses [this Brewfile](Brewfile). Without `--global`, Homebrew uses the current project's Brewfile.
+### Add a dotfile
 
-| Command | Purpose |
-| --- | --- |
-| `brew bundle list --global` | List packages in the Brewfile |
-| `brew bundle check --global --verbose` | Show missing or outdated packages |
-| `brew bundle install --global` | Install or upgrade packages |
+Create or move the file into the repo at its home-relative path. Files under a linked `~/.config` are already there.
 
-- After installing or removing apps, update the `Brewfile`, then commit it:
+This repo uses [Git to select which files to link](https://mise.jdx.dev/dotfiles/groups.html#adding-files-to-a-group). Stage the file with `git add`, then run:
 
-  ```sh
-  ~/.dotfiles/script/update-brewfile
-  ```
+```sh
+mise dot apply
+```
 
-  The updater requires `mas` and `code` to capture App Store apps and VS Code extensions. It warns and skips apps without a positive numeric App Store ID. It also skips GarageBand, iMovie, Keynote, Numbers, Pages, and Redacted. Redacted is no longer listed, so reinstall it from your App Store purchase history.
+For a different destination, add an entry under `[dotfile_groups.home.entries]` in the [shared config](.config/mise/config.toml).
 
-- To add a dotfile, put it in the repo and `git add` it (only files Git tracks are linked), then link it:
+### Check and apply changes
 
-  ```sh
-  mise dot apply
-  ```
+Run `mise bootstrap status` to see what differs from the config or `mise bootstrap --dry-run` to preview changes.
 
-  A file is linked at the same path in your home directory. Only one that should go somewhere else, like the VS Code settings, needs an entry under `[dotfile_groups.home.entries]` in [`config.toml`](.config/mise/config.toml). mise's [dotfiles docs](https://mise.jdx.dev/dotfiles/managed.html) cover the other `mise dot` commands.
+To pull and apply the latest changes:
 
-- To apply dotfiles with secrets from 1Password without running the full setup:
+```sh
+git -C ~/.dotfiles pull && ~/.dotfiles/script/bootstrap
+```
 
-  ```sh
-  fnox -c ~/.dotfiles/fnox.toml exec -- mise -C ~ dot apply
-  ```
+### Maintain repositories
 
-  If more than one 1Password account is signed in, run `op signin` first to pick your personal account.
+- Run [repo-maintenance](script/repo-maintenance) to see unfinished work in the current repo, or add `--recursive` to scan a folder.
+- Run [`git prune-branches -n`](script/git-prune-branches) to preview cleanup in one repo. Omit `-n` to delete only merged local branches whose upstream is gone.
 
-- To discover macOS preference keys to add to [`config.macos.toml`](.config/mise/config.macos.toml), run [PrefWatch](https://github.com/Gill0o/PrefWatch) while toggling the setting:
+### Test the scripts
 
-  ```sh
-  prefwatch --no-console
-  ```
-
-  Leave off `--no-console` to view changes in Console.app, pass a domain (such as `prefwatch com.apple.finder`) to watch one app, or run `sudo (which prefwatch)` in fish (`sudo $(which prefwatch)` in bash/zsh) for system-wide preferences.
-
-- To check for drift in mise:
-
-  ```sh
-  mise bootstrap status
-  ```
-
-- To preview what a run would change:
-
-  ```sh
-  mise bootstrap --dry-run
-  ```
-
-- To catch another Mac up, pull the latest changes, then run the bootstrap script again:
-
-  ```sh
-  git -C ~/.dotfiles pull
-  ```
-
-  ```sh
-  ~/.dotfiles/script/bootstrap
-  ```
-
-- Run [repo-maintenance](script/repo-maintenance) to see unfinished work in the current repo, or add `--recursive` to scan a folder. Use [`git prune-branches -n`](script/git-prune-branches) to preview cleanup in one repo. Omit `-n` to delete only merged local branches whose upstream is gone.
-
-- Run `bats test/` from the repo root to test the scripts. To run one case, filter by name: `bats -f 'Dirty checkouts' test/`. Only the tests need [Bats](https://bats-core.readthedocs.io/), included in the [Brewfile](Brewfile).
-
-See the [docs](docs/) directory for additional documentation.
+Run `bats test/` from the repo root to test the scripts. To run one case, filter by name: `bats -f 'Dirty checkouts' test/`. Only the tests need [Bats](https://bats-core.readthedocs.io/), included in the [Brewfile](Brewfile).

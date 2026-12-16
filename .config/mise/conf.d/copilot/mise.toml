@@ -1,0 +1,12 @@
+# A conf.d folder gives fnox a starting directory inside the repo, not $HOME.
+# Use the repo's default profile even when another project set FNOX_PROFILE.
+
+[bootstrap.secrets.context7_api_key]
+env = "CONTEXT7_API_KEY"
+fnox = "CONTEXT7_API_KEY"
+fnox_profile = "default"
+
+[bootstrap.secrets.home_assistant_url]
+env = "HOME_ASSISTANT_URL"
+fnox = "HOME_ASSISTANT_URL"
+fnox_profile = "default"
