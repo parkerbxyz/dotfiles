@@ -45,6 +45,7 @@ setup_file() {
 
 # Simulate work arriving between the merge check and the GitHub response.
 gh() {
+  echo "$4" >>"$HOME/requests"
   if [[ -n "${NEW_WORK:-}" ]]; then
     git switch -q squashed
     echo unpublished >>file
@@ -61,10 +62,10 @@ setup() {
   bats_require_minimum_version 1.5.0
   isolate "$BATS_TEST_TMPDIR"
   unset NEW_WORK
-  local scripts="$BATS_TEST_DIRNAME/../script"
-  export PATH="$scripts:$PATH"
+  mkdir -p .local/bin
+  ln -s "$BATS_TEST_DIRNAME/../script/repo-maintenance" .local/bin/repo-maintenance
+  export PATH="$HOME/.local/bin:$PATH"
   export -f gh
-  maintain="$scripts/repo-maintenance"
   repo="projects/work in progress"
   mkdir projects
   cp -R "$BATS_FILE_TMPDIR/template" "$repo"
@@ -81,6 +82,21 @@ previewed() {
   awk '$1 == "Would" { print $NF }' <<<"$output" | sort | diff -u <(printf '%s\n' "$@") -
 }
 
+record_git_config() {
+  export config_keys='^(credential\.|remote\.origin\.url$)'
+  git() {
+    local dir=. subcommand="$1"
+    if [[ "$1" == -C ]]; then dir="$2" subcommand="$3"; fi
+    if [[ "$subcommand" == fetch || "$subcommand" == status ]]; then
+      command git -C "$dir" config --get-regexp "$config_keys" >"$HOME/$subcommand.config" || [[ $? == 1 ]] || return 1
+    elif [[ "$subcommand" == config && "${*: -1}" == remote.origin.url ]]; then
+      echo origin >>"$HOME/lookups"
+    fi
+    command git "$@"
+  }
+  export -f git
+}
+
 @test "Status finds local work and skips clean clones despite inherited Git settings" {
   git clone -q "$BATS_FILE_TMPDIR/origin" projects/clean
   git -C "$repo" branch local-only
@@ -90,7 +106,7 @@ previewed() {
   touch "$repo/new file"
   git -C "$repo" show-ref >before
   export GIT_WORK_TREE="$PWD/projects/clean" GIT_INDEX_FILE="$PWD/projects/clean/.git/index"
-  run -0 "$maintain" --recursive --root projects
+  run -0 repo-maintenance --recursive --root projects
   [[ "$output" == *'1 of 2'* && "$output" == *'save for later'* ]]
   grep -q 'later.*ahead 1.*1 changed file' <<<"$output"
   grep -q 'local-only.*no upstream' <<<"$output"
@@ -103,43 +119,120 @@ previewed() {
   touch "$repo/new file"
   git -C "$repo" show-ref >before
   export GIT_WORK_TREE="$BATS_FILE_TMPDIR/template" GIT_INDEX_FILE="$BATS_FILE_TMPDIR/template/.git/index"
-  "$maintain" --root "$repo" prune
+  repo-maintenance --root "$repo" prune
   unset GIT_WORK_TREE GIT_INDEX_FILE
   rm "$repo/new file"
-  "$maintain" --root="$repo" prune -n
+  repo-maintenance --root="$repo" prune -n
   git -C "$repo" show-ref | diff -u before -
   [[ "$(git -C "$repo" branch --show-current)" == later ]]
 }
 
-@test "Both previews select verified merges, not later commits" {
+@test "A bare dash cannot redirect cleanup to the previous checkout" {
+  git init -qb main ./-
+  touch ./-/draft
+  export OLDPWD="$PWD/$repo"
+  record_git_config
+  git -C "$repo" show-ref >before
+  run -2 repo-maintenance prune --root -
+  [[ "$output" == *'./-'* ]]
+  [[ ! -e fetch.config ]]
+  run -2 repo-maintenance status --root=-
+  [[ "$output" == *'./-'* ]]
+  git -C "$repo" show-ref | diff -u before -
+  run -0 repo-maintenance status --root ./-
+  [[ "$output" == *'1 changed file'* ]]
+}
+
+@test "Recursive pruning keeps credential helpers without inheriting the caller's repo settings" {
+  git init -qb main
+  git config credential.helper caller-only
+  git -C "$repo" config credential.https://github.com.helper target
+  local helpers=(-c credential.https://github.com.helper= -c credential.https://github.com.helper='test helper')
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.interactive GIT_CONFIG_VALUE_0=false
+  record_git_config
+  git -C "$repo" "${helpers[@]}" config --get-regexp "$config_keys" >expected
+  git -c alias.maintain='!repo-maintenance' "${helpers[@]}" \
+    -c remote.origin.url="$HOME/missing" maintain prune --recursive --root projects
+  diff -u expected fetch.config
+  branches "$repo" later main
+}
+
+@test "Pruning ignores a broken caller checkout when given a healthy root" {
+  git init -qb main
+  echo '[broken' >.git/config
+  GIT_DIR=.git repo-maintenance prune --root "$repo"
+  branches "$repo" later main
+}
+
+@test "Status and prune previews ignore the caller's credential settings" {
+  record_git_config
+  git -C "$repo" config --get-regexp "$config_keys" >expected
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=caller
+  repo-maintenance status --root "$repo"
+  diff -u expected status.config
+  rm status.config
+  repo-maintenance prune -n --root "$repo"
+  diff -u expected status.config
+}
+
+@test "Invalid command configuration stops pruning before fetch" {
+  record_git_config
+  git -C "$repo" show-ref >before
+  run ! env GIT_CONFIG_COUNT=bad repo-maintenance prune --recursive --root projects
+  [[ ! -e fetch.config ]]
+  run ! git -c credential.helper -c alias.maintain='!repo-maintenance' maintain prune --recursive --root projects
+  [[ "$output" == *'missing a value'* ]]
+  [[ ! -e fetch.config ]]
+  git -C "$repo" show-ref | diff -u before -
+}
+
+@test "Unmerged commits use the fetched default, including detached HEAD and missing origin HEAD" {
+  cd "$repo" || return 1
+  git config include.path "$BATS_TEST_DIRNAME/../.gitconfig"
+  git fetch -q origin
+  git branch topic origin/main
+  git remote set-head origin -d
+  git switch -q --detach topic
+  git commit -qm unpublished --allow-empty
+  run -0 git unmerged-commits topic
+  [[ -z "$output" ]]
+  run -0 git unmerged-commits
+  [[ "$output" == "$(git log -1 --oneline)" ]]
+}
+
+@test "Prune previews select verified merges, not later commits" {
   git -C "$repo" fetch -qp origin
   git -C "$repo" show-ref >before
-  run -0 git -C "$repo" prune-branches --dry-run
+  record_git_config
+  run -0 repo-maintenance prune --dry-run --root "$repo"
   previewed merged squashed
-  run -0 env PATH=/usr/bin:/bin "$maintain" --root "$repo" prune -n
+  [[ "$(cat lookups)" == origin ]]
+  printf 'repos/example/repo/commits/%s/pulls\n' "$later" "$head" | diff -u - requests
+  cd "$repo" || return 1
+  run -0 env PATH="$HOME/.local/bin:/usr/bin:/bin" repo-maintenance prune -n
   previewed merged squashed
-  git -C "$repo" show-ref | diff -u before -
+  git show-ref | diff -u "$HOME/before" -
 }
 
 @test "An unavailable GitHub API keeps unverified squash merges" {
   rm pulls
   git -C "$repo" fetch -qp origin
-  run -0 git -C "$repo" prune-branches -n
+  run -0 repo-maintenance prune -n --root "$repo"
   previewed merged
-  git -C "$repo" prune-branches
+  repo-maintenance prune --root "$repo"
   branches "$repo" later main squashed
 }
 
 @test "New commits during GitHub verification prevent deletion" {
   git -C "$repo" branch -D later
-  NEW_WORK=commit git -C "$repo" prune-branches
+  NEW_WORK=commit repo-maintenance prune --root "$repo"
   branches "$repo" main squashed
   [[ "$(git -C "$repo" rev-parse squashed^)" == "$head" ]]
 }
 
 @test "New stashes during GitHub verification prevent deletion" {
   git -C "$repo" branch -D later
-  NEW_WORK=stash git -C "$repo" prune-branches
+  NEW_WORK=stash repo-maintenance prune --root "$repo"
   branches "$repo" main squashed
   [[ "$(git -C "$repo" show stash:file)" == *unpublished* ]]
 }
@@ -155,7 +248,7 @@ previewed() {
     fi
   }
   export -f git
-  run ! git-prune-branches
+  run ! repo-maintenance prune
   [[ "$(git -C ../linked branch --show-current)" == merged ]]
   [[ "$(git -C ../linked rev-parse HEAD)" == "$tip" ]]
 }
@@ -178,10 +271,10 @@ previewed() {
   git config fetch.pruneTags true
   git config --add remote.origin.fetch '+refs/tags/*:refs/tags/*'
   git tag local-tag
-  git prune-branches
+  repo-maintenance prune
   branches . busy desktop later live local-only main named other unnamed
   [[ "$(git tag --list)" == local-tag && "$(git rev-parse later)" == "$later" ]]
-  run -0 "$maintain"
+  run -0 repo-maintenance
   grep -q 'later.*gone' <<<"$output"
   grep -q 'main.*behind' <<<"$output"
 }
@@ -191,26 +284,26 @@ previewed() {
   git switch -q --detach
   touch draft
   git stash push -qu -m 'detached draft'
-  run -0 "$maintain"
+  run -0 repo-maintenance
   [[ "$output" == *'detached draft'* ]]
 }
 
 @test "Status surfaces a clean detached commit that has no branch" {
   git clone -q "$BATS_FILE_TMPDIR/origin" detached
   git -C detached switch -q --detach
-  run -0 "$maintain" --root detached
+  run -0 repo-maintenance --root detached
   [[ "$output" == *'no issues found'* ]]
   git -C detached commit -qm unpublished --allow-empty
-  run -0 "$maintain" --root detached
+  run -0 repo-maintenance --root detached
   [[ "$output" == *detached*"$(git -C detached rev-parse --short HEAD)"* ]]
 }
 
 @test "An invalid nested checkout cannot redirect pruning to its parent" {
   git -C "$repo" show-ref >before
   mkdir -p "$repo/nested/.git"
-  run ! "$maintain" --root "$repo/nested" prune --recursive
+  run ! repo-maintenance --root "$repo/nested" prune --recursive
   git -C "$repo" show-ref | diff -u before -
-  run ! --separate-stderr "$maintain" status --recursive --root projects
+  run ! --separate-stderr repo-maintenance status --recursive --root projects
   [[ -z "$output" ]]
 }
 
@@ -220,12 +313,15 @@ previewed() {
   git -C projects/clean remote set-head origin -d
   git init -qb main projects/broken
   git -C "$repo" fetch -qp origin
-  run ! "$maintain" --root projects
+  run ! repo-maintenance --root projects
   for mode in --dry-run ""; do
-    run ! --separate-stderr "$maintain" --root projects prune --recursive ${mode:+"$mode"}
+    run ! --separate-stderr repo-maintenance prune --recursive --root projects ${mode:+"$mode"}
     grep -wq clean <<<"$stderr"
     grep -wq broken <<<"$stderr"
-    if [[ -n "$mode" ]]; then previewed merged squashed; fi
+    if [[ -n "$mode" ]]; then
+      previewed merged squashed
+      branches "$repo" later main merged squashed
+    fi
   done
   branches projects/clean later main merged squashed
   branches "$repo" later main
@@ -235,7 +331,7 @@ previewed() {
   git -C "$repo" branch 001
   git -C "$repo" switch -qc 1
   touch "$repo/new"
-  run -0 "$maintain" --root "$repo"
+  run -0 repo-maintenance --root "$repo"
   grep -q '^  1 .*changed file' <<<"$output"
   grep -q '^  001 .*no upstream' <<<"$output"
 }
@@ -247,7 +343,7 @@ previewed() {
   git branch -q restricted origin/live
   git config --add remote.origin.fetch '^refs/heads/live'
   git update-ref -d refs/remotes/origin/live
-  git prune-branches
+  repo-maintenance prune
   branches . later main private/work restricted
 }
 
@@ -261,15 +357,15 @@ previewed() {
   git -C narrow branch -q next origin/temporary
   git -C origin switch -qc next main^
   git -C origin branch -D old temporary
-  git -C narrow prune-branches
+  repo-maintenance prune --root narrow
   branches narrow main next old-only
   git -C narrow config --replace-all remote.origin.fetch '+refs/heads/main:refs/remotes/origin/next'
   git -C narrow config --add remote.origin.fetch '+refs/heads/old*:refs/remotes/origin/old*'
-  run ! git -C narrow prune-branches
+  run ! repo-maintenance prune --root narrow
   git -C narrow remote set-branches origin next
   git -C origin switch -q main
-  run ! git -C narrow prune-branches
+  run ! repo-maintenance prune --root narrow
   git -C origin switch -qc unfetched
-  run ! git -C narrow prune-branches
+  run ! repo-maintenance prune --root narrow
   branches narrow main next old-only
 }

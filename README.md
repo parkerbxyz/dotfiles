@@ -33,8 +33,21 @@ git -C ~/.dotfiles pull && ~/.dotfiles/script/bootstrap
 
 ### Maintain repositories
 
-- Run [repo-maintenance](script/repo-maintenance) to see unfinished work in the current repo, or add `--recursive` to scan a folder.
-- Run [`git prune-branches -n`](script/git-prune-branches) to preview cleanup in one repo. Omit `-n` to delete only merged local branches whose upstream is gone.
+Check the current repo for [unfinished work](script/repo-maintenance):
+
+```sh
+repo-maintenance
+```
+
+Fetch from `origin` and delete local branches only if their work reached the default branch and their remote branch is gone:
+
+```sh
+repo-maintenance prune
+```
+
+Add `-n` to preview cleanup without fetching or deleting anything.
+
+Add `--recursive` to either command to scan repos in the current folder and its subfolders.
 
 ### Test the scripts
 

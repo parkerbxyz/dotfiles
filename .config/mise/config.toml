@@ -4,12 +4,12 @@
 # Native fnox lookups, Safari first-launch handling and Codespaces login shells.
 min_version = "2026.12.10"
 
-# Git discovers custom commands on PATH, including in Codespaces.
+# Make repo-maintenance available in any checkout, including in Codespaces.
 [env]
 _.path = ["~/.local/bin"]
 
-[dotfiles."~/.local/bin/git-prune-branches"]
-source = "../../script/git-prune-branches"
+[dotfiles."~/.local/bin/repo-maintenance"]
+source = "../../script/repo-maintenance"
 relative = true
 
 [settings.skills]

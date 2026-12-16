@@ -4,17 +4,24 @@ export LC_ALL=C GIT_OPTIONAL_LOCKS=0
 unset CDPATH
 
 usage() {
-  echo "Usage: script/repo-maintenance [status | prune [-n | --dry-run]] [--root DIR] [--recursive]"
-  echo "  status (default)  Report file counts, branch tracking and stashes. Read-only."
-  echo "  prune             Run git prune-branches in each selected repository."
-  echo "  --root DIR        Start in DIR instead of the current directory."
-  echo "  --recursive       Scan clones with a .git directory, without following symlinks."
-  echo "  -n, --dry-run     Preview pruning using cached refs. GitHub may still be queried."
-  echo
-  echo "A branch with no upstream may still have been pushed."
-  echo "Use --root directly for a submodule, linked worktree or separate Git directory."
-  echo "Recursive pruning continues after errors and exits nonzero if any repo failed."
-  echo "Run git prune-branches -h for deletion rules and safeguards."
+  cat <<'EOF'
+Usage: repo-maintenance [status | prune [-n | --dry-run]] [--root DIR] [--recursive]
+  status (default)  Report file counts, branch tracking and stashes. Read-only.
+  prune             Fetch from origin and delete merged local branches whose upstream is gone.
+  --root DIR        Start in DIR instead of the current directory.
+  --recursive       Scan clones with a .git directory, without following symlinks.
+  -n, --dry-run     Preview pruning using cached refs. GitHub may still be queried.
+
+A branch with no upstream may still have been pushed.
+Use --root directly for a submodule, linked worktree or separate Git directory.
+Recursive pruning continues after errors and exits nonzero if any repo failed.
+
+Pruning and previews skip dirty checkouts, the default branch, branches checked out
+in any worktree and branches named in stashes. Renames don't update stash names.
+Work must have reached the default branch. For squash merges, GitHub CLI may
+verify that the local tip was the merged PR's final commit. Unverified branches are kept.
+Prune while other Git operations are idle: the final tip check and deletion are separate.
+EOF
   exit "$1"
 }
 
@@ -76,7 +83,7 @@ report() {
     }'
 }
 
-root='' action='' recursive='' preview=''
+root='' action='' recursive='' prune_mode=--apply
 while (($#)); do
   case "$1" in
   --root)
@@ -90,21 +97,62 @@ while (($#)); do
     [[ -z "$action" ]] || usage 2 >&2
     action="$1"
     ;;
-  -n | --dry-run) preview=--dry-run ;;
+  -n | --dry-run) prune_mode=--dry-run ;;
   -h | --help) usage 0 ;;
   *) usage 2 >&2 ;;
   esac
   shift
 done
+if [[ "$root" == - ]]; then
+  echo "Invalid root '-'. Use ./- for a directory named '-'." >&2
+  exit 2
+fi
 if [[ "$action" == prune ]]; then
-  pruner="$(cd "$(dirname "$0")" && pwd)/git-prune-branches"
-elif [[ -n "$preview" ]]; then
+  # Resolve the installed symlink before switching to the target checkout.
+  script="$(realpath "$0")"
+  pruner="${script%/*}/prune-branches.sh"
+elif [[ "$prune_mode" == --dry-run ]]; then
   usage 2 >&2
 fi
 
-# Ignore the calling hook's checkout. Never search above an explicit root.
-settings="$(git rev-parse --local-env-vars)"
-while IFS= read -r name; do unset "$name"; done <<<"$settings"
+# Parse -c and GIT_CONFIG_COUNT outside the caller's checkout, even if it's broken.
+credentials() {
+  if [[ "$action" == prune && "$prune_mode" == --apply ]]; then
+    unset GIT_CONFIG GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE
+    export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+    git -C / config --no-includes --null --show-scope --get-regexp '^credential\.' || {
+      # Exit 1 means no matches. Don't emit the success marker on a read error.
+      [[ $? == 1 ]] || return 1
+    }
+  fi
+  printf '\0'
+}
+
+isolate_checkout() {
+  local settings name scope entry
+  settings="$(git rev-parse --local-env-vars)"
+  while IFS= read -r name; do unset "$name"; done <<<"$settings"
+
+  export GIT_CONFIG_COUNT=0
+  while IFS= read -r -d '' scope; do
+    [[ -n "$scope" ]] || return 0
+    IFS= read -r -d '' entry
+    [[ "$scope" == command ]] || continue
+    # Git separates key and value with a newline, even for an empty helper reset.
+    if [[ "$entry" != *$'\n'* ]]; then
+      echo "Git credential setting is missing a value; stopping before fetch." >&2
+      return 1
+    fi
+    export "GIT_CONFIG_KEY_$GIT_CONFIG_COUNT=${entry%%$'\n'*}"
+    export "GIT_CONFIG_VALUE_$GIT_CONFIG_COUNT=${entry#*$'\n'}"
+    GIT_CONFIG_COUNT=$((GIT_CONFIG_COUNT + 1))
+  done
+  return 1
+}
+
+isolate_checkout < <(credentials)
+
+# Never search above an explicit root.
 cd -- "${root:-.}"
 if [[ -n "$root$recursive" ]]; then export GIT_DIR=.git; fi
 if [[ "$action" != prune ]]; then
@@ -113,12 +161,12 @@ if [[ "$action" != prune ]]; then
   exit 0
 fi
 
-if [[ -z "$recursive" ]]; then exec "$pruner" ${preview:+"$preview"}; fi
+if [[ -z "$recursive" ]]; then exec "$pruner" "$prune_mode"; fi
 checkouts | {
   failed=0
   while IFS= read -r -d '' repo; do
     printf '%s\n' "${repo#./}"
-    if ! (cd "$repo" && "$pruner" ${preview:+"$preview"}) </dev/null; then
+    if ! (cd "$repo" && "$pruner" "$prune_mode") </dev/null; then
       echo "Pruning failed in ${repo#./}; continuing." >&2
       failed=1
     fi
