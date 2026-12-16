@@ -1,5 +1,7 @@
 # Codespaces setup, loaded with MISE_ENV=codespaces.
 
+min_version = "2026.12.10"
+
 # --- Packages ----------------------------------------------------------------
 
 [bootstrap.packages]
@@ -17,15 +19,8 @@ starship = "latest"
 bashrc = true
 zsh = true
 
-# --- Login shell -------------------------------------------------------------
-
 [bootstrap.user]
 login_shell = "fish"
-
-# mise runs chsh as you, which asks for a password a codespace user doesn't have.
-[bootstrap.hooks.pre-user]
-description = "Make fish the login shell with sudo"
-run = 'fish_path="$(command -v fish)" && sudo chsh -s "${fish_path}" "$(id -un)"'
 
 # --- Dotfiles ----------------------------------------------------------------
 
