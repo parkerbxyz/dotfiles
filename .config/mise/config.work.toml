@@ -1,7 +1,4 @@
-# Work Mac setup, loaded only in the work environment (see the README).
-
-[bootstrap.secrets]
-revenue_mcp_staging_url = "REVENUE_MCP_STAGING_URL"
+# Work Mac setup, loaded only in the work environment (see docs/macos.md).
 
 [bootstrap.packages]
 "gh:rneatherway/gh-slack" = "0.0.36"

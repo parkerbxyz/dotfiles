@@ -13,11 +13,9 @@ source "${DOTFILES}/script/lib.sh"
 [[ "${DOTFILES}" -ef "${HOME}/.dotfiles" ]] || ln -sfnT "${DOTFILES}" "${HOME}/.dotfiles"
 
 step "mise"
-# Somewhere on every shell's PATH, since their startup files run `mise activate`.
-if command -v mise >/dev/null; then
-  ok "Already installed"
-else
+if ! command -v mise >/dev/null; then
   curl -fsSL https://mise.run | sudo MISE_INSTALL_PATH=/usr/local/bin/mise sh
+  export PATH="/usr/local/bin:${PATH}"
 fi
 
 step "mise bootstrap"
@@ -26,6 +24,7 @@ step "mise bootstrap"
 cd "${HOME}"
 # ~/.config/mise is linked during the run, so read the repo's config directly.
 export MISE_CONFIG_DIR="${DOTFILES}/.config/mise" MISE_ENV=codespaces
+mise config ls >/dev/null
 
 # mise won't link over real files, so move any the image left there aside.
 backup_dir="$(dotfiles_backup_dir)"

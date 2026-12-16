@@ -76,13 +76,7 @@ step "mise and the GitHub CLI"
 cd "${HOME}"
 # On a new Mac ~/.config isn't linked yet, so load this repo's config as global config.
 export MISE_CONFIG_DIR="${DOTFILES}/.config/mise"
-if ! command -v mise >/dev/null; then
-  brew install mise
-elif ! mise config ls >/dev/null 2>&1 && brew list mise >/dev/null 2>&1; then
-  # An older mise than the config's min_version refuses to load it; if this can't
-  # upgrade it, the preview below shows mise's own error.
-  brew upgrade mise || true
-fi
+command -v mise >/dev/null || brew install mise
 # The GitHub sign-in step needs gh, even if the Brewfile step before it fails.
 command -v gh >/dev/null || brew install gh
 ok "Installed"
@@ -96,6 +90,8 @@ if [[ -z "${MISE_ENV:-}" ]] && ! grep -q '^env *=' "${MISE_CONFIG_DIR}/miserc.lo
   export MISE_ENV=work
   note "This Mac is managed by an organization, so it's set up as a work Mac."
 fi
+# Check the selected config before the dotfile preview filters out errors.
+mise config ls >/dev/null
 # mise won't replace real files where its links go, such as a ~/.config folder, so the
 # pre-dotfiles hook moves the ones its dry run lists aside to this path.
 DOTFILES_BACKUP_DIR="$(dotfiles_backup_dir)"

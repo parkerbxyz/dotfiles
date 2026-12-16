@@ -1,0 +1,4 @@
+[bootstrap.secrets.revenue_mcp_staging_url]
+env = "REVENUE_MCP_STAGING_URL"
+fnox = "REVENUE_MCP_STAGING_URL"
+fnox_profile = "default"

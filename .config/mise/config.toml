@@ -1,7 +1,8 @@
 # Setup for every machine. Each config.<name>.toml beside it adds to this for
 # one platform or environment.
 
-min_version = "2026.12.5"
+# Native fnox lookups, Safari first-launch handling and Codespaces login shells.
+min_version = "2026.12.10"
 
 # Git discovers custom commands on PATH, including in Codespaces.
 [env]
@@ -25,12 +26,6 @@ gh = "https://github.com/canoypa/mise-gh-extensions#dc7c1c47e981a1de64c1f2d8c4db
 [settings.skills]
 auto_sync = true
 global_dirs = [".copilot/skills"]
-
-# --- Secrets -----------------------------------------------------------------
-
-[bootstrap.secrets]
-context7_api_key = "CONTEXT7_API_KEY"
-home_assistant_url = "HOME_ASSISTANT_URL"
 
 # --- Dotfiles ----------------------------------------------------------------
 
