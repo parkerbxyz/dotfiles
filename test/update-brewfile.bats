@@ -19,6 +19,8 @@ brew() {
 }
 
 @test "A complete dump replaces the Brewfile with grouped packages and aligned descriptions" {
+  echo 'mas "Old app", id: 42' >>Brewfile
+  echo 'vscode "example.old"' >>Brewfile
   run -0 "$BASH" script/update-brewfile <<'DUMP'
 # Standalone comment
 
@@ -62,8 +64,30 @@ EXPECTED
 }
 
 expect_unchanged() {
+  cp Brewfile original
   run -1 "$BASH" script/update-brewfile
-  diff -u <(echo 'brew "existing"') Brewfile
+  diff -u original Brewfile
+}
+
+@test "A successful dump with no usable App Store apps preserves the Brewfile" {
+  echo 'mas "Example", id: 42' >>Brewfile
+  expect_unchanged <<'DUMP'
+mas "Example", id: 0
+vscode "example.extension"
+DUMP
+  [[ "$output" == *"Mac App Store"* ]]
+}
+
+@test "A successful dump missing VS Code extensions preserves the Brewfile" {
+  echo 'vscode "example.extension"' >>Brewfile
+  expect_unchanged <<<'mas "Example", id: 42'
+  [[ "$output" == *"VS Code Extensions"* ]]
+}
+
+@test "A successful dump can omit sections that had no packages" {
+  echo '# Mac App Store' >>Brewfile
+  run -0 "$BASH" script/update-brewfile <<<'brew "updated"'
+  grep -Fx 'brew "updated"' Brewfile
 }
 
 @test "A failed dump cannot overwrite the Brewfile with partial output" {
