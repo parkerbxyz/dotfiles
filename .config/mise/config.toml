@@ -22,6 +22,10 @@ gh = "https://github.com/canoypa/mise-gh-extensions#dc7c1c47e981a1de64c1f2d8c4db
 "gh:nobe4/gh-not" = "v0.7.1"
 "gh:schustafa/gh-pairing-with" = "v1.1.2"
 
+[settings.skills]
+auto_sync = true
+global_dirs = [".copilot/skills"]
+
 # --- Secrets -----------------------------------------------------------------
 
 [bootstrap.secrets]
