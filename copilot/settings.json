@@ -1,4 +1,11 @@
 {
   "mergeStrategy": "merge",
-  "showReasoning": false
+  "showReasoning": false,
+  "subagents": {
+    "agents": {
+      "rubber-duck": {
+        "autoInvoke": true
+      }
+    }
+  }
 }
