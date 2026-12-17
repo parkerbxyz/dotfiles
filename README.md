@@ -45,6 +45,8 @@ Fetch from `origin` and delete local branches only if their work reached the def
 repo-maintenance prune
 ```
 
+Pruning leaves staged, modified, and untracked files untouched. It keeps the default branch and all branches checked out in any worktree.
+
 Add `-n` to preview cleanup without fetching or deleting anything.
 
 Add `--recursive` to either command to scan repos in the current folder and its subfolders.

@@ -16,8 +16,9 @@ A branch with no upstream may still have been pushed.
 Use --root directly for a submodule, linked worktree or separate Git directory.
 Recursive pruning continues after errors and exits nonzero if any repo failed.
 
-Pruning and previews skip dirty checkouts, the default branch, branches checked out
-in any worktree and branches named in stashes. Renames don't update stash names.
+Pruning and previews work with local changes. Both skip the default branch,
+branches checked out in any worktree and branches named in stashes.
+Renaming a branch doesn't update stash names.
 Work must have reached the default branch. For squash merges, GitHub CLI may
 verify that the local tip was the merged PR's final commit. Unverified branches are kept.
 Prune while other Git operations are idle: the final tip check and deletion are separate.

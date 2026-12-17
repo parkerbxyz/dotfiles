@@ -40,11 +40,8 @@ if [[ $# != 1 || ("$prune_mode" != --apply && "$prune_mode" != --dry-run) ]]; th
   exit 2
 fi
 
-changes="$(git status --porcelain --untracked-files=normal)"
-if [[ -n "$changes" ]]; then
-  echo "Skipping checkout with uncommitted changes." >&2
-  exit 0
-fi
+# Require a readable checkout, not a clean one.
+git status --porcelain --untracked-files=no >/dev/null
 
 if [[ "$prune_mode" == --dry-run ]]; then
   ref="$(git symbolic-ref refs/remotes/origin/HEAD)"
