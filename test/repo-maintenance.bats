@@ -114,17 +114,29 @@ record_git_config() {
   git -C "$repo" show-ref | diff -u before -
 }
 
-@test "Dirty checkouts and previews leave the current branch and refs untouched" {
-  git -C "$repo" switch -q later
-  touch "$repo/new file"
-  git -C "$repo" show-ref >before
-  export GIT_WORK_TREE="$BATS_FILE_TMPDIR/template" GIT_INDEX_FILE="$BATS_FILE_TMPDIR/template/.git/index"
-  repo-maintenance --root "$repo" prune
-  unset GIT_WORK_TREE GIT_INDEX_FILE
-  rm "$repo/new file"
-  repo-maintenance --root="$repo" prune -n
-  git -C "$repo" show-ref | diff -u before -
-  [[ "$(git -C "$repo" branch --show-current)" == later ]]
+@test "Pruning with local changes keeps the default and checked-out branches" {
+  cd "$repo" || return 1
+  git switch -q squashed
+  # Both main and merged lose their upstream, but only merged should be pruned.
+  git branch -q --set-upstream-to=origin/finished main
+  git fetch -qp origin
+  echo staged >file
+  git add file
+  echo modified >file
+  echo untracked >"new file"
+
+  git show-ref >"$HOME/before"
+  run -0 repo-maintenance --root="$PWD" prune -n
+  previewed merged
+  git show-ref | diff -u "$HOME/before" -
+
+  GIT_WORK_TREE="$HOME/missing" GIT_INDEX_FILE="$HOME/pulls" repo-maintenance prune
+  branches . later main squashed
+  [[ "$(git branch --show-current)" == squashed ]]
+  [[ "$(git rev-parse HEAD)" == "$head" ]]
+  [[ "$(git show :file)" == staged ]]
+  [[ "$(cat file)" == modified ]]
+  [[ "$(cat 'new file')" == untracked ]]
 }
 
 @test "A bare dash cannot redirect cleanup to the previous checkout" {
