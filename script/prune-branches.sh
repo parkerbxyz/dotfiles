@@ -20,11 +20,8 @@ has_stash() {
 }
 
 merged_pr() {
-  local tip="$1" origin repo pulls head target merge
-  origin="$(git config --get remote.origin.url)" || return 1
-  local github='^(https://github\.com/|ssh://git@github\.com/|git@github\.com:)([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$'
-  [[ "$origin" =~ $github ]] || return 1
-  repo="${BASH_REMATCH[2]%.git}"
+  local tip="$1" pulls head target merge
+  [[ -n "$repo" ]] || return 1
   if ! pulls="$(gh api --hostname github.com "repos/$repo/commits/$tip/pulls" --paginate \
     --jq '.[] | select(.merged_at) | [.head.sha, .base.ref, .merge_commit_sha] | @tsv')"; then
     echo "Could not verify $tip on GitHub; keeping the branch." >&2
@@ -37,30 +34,11 @@ merged_pr() {
   return 1
 }
 
-preview=''
-usage="Usage: git prune-branches [-n | --dry-run]"
-for arg in "$@"; do
-  case "$arg" in
-  -n | --dry-run) preview=1 ;;
-  -h | --help)
-    echo "$usage"
-    echo "Fetch from origin and delete local branches only if their upstream is gone"
-    echo "and their work reached the default branch."
-    echo "  -n, --dry-run  Use cached refs without fetching or deleting. Results may differ."
-    echo
-    echo "Both modes skip dirty checkouts, the default branch, branches checked out"
-    echo "in any worktree and branches named in stashes. Renames don't update stash names."
-    echo "For squash merges, both may use GitHub CLI to verify that the local tip"
-    echo "was the merged PR's final commit. Unverified branches are kept."
-    echo "Prune while other Git operations are idle: the final tip check and deletion are separate."
-    exit 0
-    ;;
-  *)
-    echo "$usage" >&2
-    exit 2
-    ;;
-  esac
-done
+prune_mode="${1:-}"
+if [[ $# != 1 || ("$prune_mode" != --apply && "$prune_mode" != --dry-run) ]]; then
+  echo "Use repo-maintenance prune [-n | --dry-run]." >&2
+  exit 2
+fi
 
 changes="$(git status --porcelain --untracked-files=normal)"
 if [[ -n "$changes" ]]; then
@@ -68,7 +46,7 @@ if [[ -n "$changes" ]]; then
   exit 0
 fi
 
-if [[ -n "$preview" ]]; then
+if [[ "$prune_mode" == --dry-run ]]; then
   ref="$(git symbolic-ref refs/remotes/origin/HEAD)"
 else
   # Never let fetch --prune write to local branches or tags. Keep exclusions.
@@ -96,11 +74,16 @@ fi
 base="${ref#refs/remotes/origin/}"
 pending="$(candidates refs/heads)"
 [[ -n "$pending" ]] || exit 0
+repo=''
+github='^(https://github\.com/|ssh://git@github\.com/|git@github\.com:)([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$'
+if origin="$(git config --get remote.origin.url)" && [[ "$origin" =~ $github ]]; then
+  repo="${BASH_REMATCH[2]%.git}"
+fi
 stashes="$(git stash list --format=%gs)"
 while read -r branch tip upstream; do
   [[ "$branch" != "$base" ]] || continue
   # ls-remote prints "<hash><tab><ref>". Match the full ref, not a prefix.
-  if [[ -z "$preview" && "$remote"$'\n' == *$'\t'"$upstream"$'\n'* ]]; then continue; fi
+  if [[ "$prune_mode" == --apply && "$remote"$'\n' == *$'\t'"$upstream"$'\n'* ]]; then continue; fi
   has_stash "$branch" && continue
   if ! git merge-base --is-ancestor "$tip" "$ref" && ! merged_pr "$tip"; then
     echo "Keeping $branch: merge not confirmed."
@@ -112,7 +95,7 @@ while read -r branch tip upstream; do
   has_stash "$branch" && continue
   current="$(candidates "refs/heads/$branch")"
   [[ "$current" == "$branch $tip $upstream" ]] || continue
-  if [[ -n "$preview" ]]; then
+  if [[ "$prune_mode" == --dry-run ]]; then
     echo "Would delete (gone): $branch"
   else
     # -d misses squash merges; -D still refuses branches in use by a worktree.
