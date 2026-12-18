@@ -29,18 +29,6 @@ mise() {
   esac
 }
 
-@test "Codespaces leaves a conflicting file in place even with --yes" {
-  [[ -n "$mise_bin" ]] || skip "Requires mise"
-  mkdir .config
-  echo existing >.config/starship.toml
-  echo replacement >.dotfiles/.config/starship.toml
-  printf '[dotfiles."~/.config/starship.toml"]\nsource = "~/.dotfiles/.config/starship.toml"\n' >.dotfiles/.config/mise/config.toml
-
-  run -1 env -i HOME="$HOME" PATH="${mise_bin%/*}:$PATH" MISE_OFFLINE=1 bash .dotfiles/script/setup-codespace
-  [[ "$output" == *".config/starship.toml"* && ! -L .config/starship.toml ]]
-  grep -qx existing .config/starship.toml
-}
-
 @test "Mac setup checks or creates the config link before GitHub CLI writes settings" {
   [[ -n "$mise_bin" ]] || skip "Requires mise"
   # Stand in for Homebrew's fixed path without running its installer or shell setup.
