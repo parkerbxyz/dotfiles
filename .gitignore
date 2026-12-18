@@ -8,7 +8,6 @@
 .config/op/config
 
 # Files with secrets
-.config/exercism/user.json
 .config/raycast/config.json
 
 # Non-configuration files
