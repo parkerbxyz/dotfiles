@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "revenue-mcp-server-staging": {
-      "type": "http",
-      "url": "{{ secret(name='revenue_mcp_staging_url') }}"
-    }
-  }
-}

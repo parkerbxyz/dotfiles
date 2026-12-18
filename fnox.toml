@@ -8,11 +8,6 @@ env = "exec"
 type = "1password"
 vault = "Private"
 
-[providers.op_work]
-type = "1password"
-vault = "Employee"
-account = "github.1password.com"
-
 [secrets.CONTEXT7_API_KEY]
 provider = "op_personal"
 value = "Context7/API key"
@@ -20,7 +15,3 @@ value = "Context7/API key"
 [secrets.HOME_ASSISTANT_URL]
 provider = "op_personal"
 value = "Home Assistant Server/URL"
-
-[secrets.REVENUE_MCP_STAGING_URL]
-provider = "op_work"
-value = "Revenue MCP Server/staging"
