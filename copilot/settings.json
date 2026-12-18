@@ -1,11 +1,49 @@
 {
-  "mergeStrategy": "merge",
-  "showReasoning": false,
   "subagents": {
     "agents": {
       "rubber-duck": {
         "autoInvoke": true
       }
     }
-  }
+  },
+  "renderMarkdown": true,
+  "theme": "auto",
+  "logLevel": "default",
+  "mergeStrategy": "merge",
+  "experimental": true,
+  "enabledPlugins": {
+    "port@agent-config": true,
+    "workiq@copilot-plugins": true,
+    "ponytail@ponytail": true,
+    "seismic@github-revenue": true,
+    "revenue-mcp@github-revenue": true
+  },
+  "extraKnownMarketplaces": {
+    "agent-config": {
+      "source": {
+        "source": "github",
+        "repo": "github/agent-config"
+      }
+    },
+    "copilot-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "github/copilot-plugins"
+      },
+      "autoUpdate": true
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "github-revenue": {
+      "source": {
+        "source": "github",
+        "repo": "github/revenue-agent-skills"
+      }
+    }
+  },
+  "showReasoning": false
 }

@@ -78,7 +78,6 @@ template = "tera"
 merge = "missing"
 permissions = "0600"
 
-# Linked everywhere (including Codespaces); config.work.toml overrides settings.json with settings.work.json on work Macs.
 [dotfiles."~/.copilot/copilot-instructions.md"]
 source = "../../copilot/copilot-instructions.md"
 relative = true
@@ -86,3 +85,6 @@ relative = true
 [dotfiles."~/.copilot/settings.json"]
 source = "../../copilot/settings.json"
 relative = true
+
+[dotfiles."~/.dotfiles/copilot/settings.json"]
+permissions = "0600"

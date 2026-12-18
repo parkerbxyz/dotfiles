@@ -15,13 +15,3 @@ relative = false
 [dotfiles."~/.copilot/instructions/work.instructions.md"]
 source = "../../copilot/instructions/work.instructions.md"
 relative = true
-
-[dotfiles."~/.copilot/settings.json"]
-source = "../../copilot/settings.work.json"
-relative = true
-
-[dotfiles."~/.copilot/mcp-config.json/work"]
-source = "../../copilot/mcp-config.work.json"
-template = "tera"
-merge = "missing"
-permissions = "0600"
