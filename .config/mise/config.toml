@@ -41,6 +41,13 @@ exclude = [
 [dotfile_groups.home.entries."~/.config"]
 mode = "symlink"
 
+[dotfile_groups.home.entries."~/.ssh"]
+permissions = "0700"
+
+# The directory entry above excludes its contents from automatic linking.
+[dotfile_groups.home.entries."~/.ssh/config"]
+source = ".ssh/config"
+
 # On macOS only: elsewhere VS Code reads ~/.config/Code/User, linked above.
 [dotfile_groups.home.entries.vscode-settings]
 source = ".config/Code/User/settings.json"
